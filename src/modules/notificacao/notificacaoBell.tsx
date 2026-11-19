@@ -361,7 +361,7 @@ async function handleClicarNotificacao(notificacao: Notificacao) {
       setLista((atual) => atual.map((n) => ({ ...n, lida: true })));
       setContador(0);
     } catch (error) {
-      console.error("Erro ao marcar todas como lidas", error);
+      toast.error(error instanceof Error ? error.message : "Erro ao marcar todas como lidas");
     } finally {
       setMarcandoTodas(false);
     }
@@ -380,7 +380,7 @@ async function handleClicarNotificacao(notificacao: Notificacao) {
         setContador((valor) => Math.max(0, valor - 1));
       }
     } catch (error) {
-      console.error("Erro ao excluir notificação", error);
+      toast.error(error instanceof Error ? error.message : "Erro ao excluir notificação");
     } finally {
       setExcluindoId(null);
     }

@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { notify } from "@/lib/notify";
 import {
   atribuirTecnicoOS,
   atribuirExternoOS,
@@ -130,7 +131,7 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
       await atribuirTecnicoOS(os.id, userId);
       onRefresh("ATRIBUIDA");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao assumir atendimento");
     } finally {
       setAssumindo(false);
     }
@@ -143,7 +144,7 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
       await iniciarAtendimentoOS(os.id);
       onRefresh("EM_ANDAMENTO");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
     } finally {
       setIniciando(false);
     }
@@ -161,7 +162,7 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
       await retomarOS(os.id);
       onRefresh("EM_ANDAMENTO");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao retomar atendimento");
     } finally {
       setRetomando(false);
     }
@@ -185,7 +186,7 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
       await atribuirExternoOS(os.id);
       onRefresh("EM_ANDAMENTO");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao definir técnico externo");
     } finally {
       setDefinindoExterno(false);
     }
@@ -200,7 +201,7 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
       await atribuirTecnicoOS(os.id, tecnicoId);
       onRefresh();
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao atribuir técnico");
     } finally {
       setAtribuindo(false);
       setTecnicoSelecionado(""); // volta pro placeholder — é uma ação de disparo único, não um campo de formulário

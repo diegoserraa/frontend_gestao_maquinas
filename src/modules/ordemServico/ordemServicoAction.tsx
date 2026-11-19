@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { notify } from "@/lib/notify";
 import {
   atribuirTecnicoOS,
   atribuirExternoOS,
@@ -136,16 +137,15 @@ export function OrdemServicoActions({
     async function handleCancelar(motivo: string) {
   if (!osSelecionada) return;
 
-  try {
-    await cancelarOS(osSelecionada.id, motivo);
+  // sem try/catch aqui de propósito: o modal (CancelarOrdemServicoModal) é
+  // quem envolve esta chamada no try/catch dele e mostra o erro — engolir
+  // aqui faria o modal achar que deu certo e fechar sozinho mesmo falhando
+  await cancelarOS(osSelecionada.id, motivo);
 
-    setOpenCancelar(false);
-    setOsSelecionada(null);
+  setOpenCancelar(false);
+  setOsSelecionada(null);
 
-    onRefresh?.("CANCELADA");
-  } catch (err) {
-    console.error("Erro ao cancelar OS:", err);
-  }
+  onRefresh?.("CANCELADA");
 }
   async function handleDefinirExterno(e: React.MouseEvent) {
     e.stopPropagation();
@@ -158,7 +158,7 @@ export function OrdemServicoActions({
       await atribuirExternoOS(ordem.id);
       onRefresh?.("EM_ANDAMENTO");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao definir técnico externo");
     } finally {
       setDefinindoExterno(false);
     }
@@ -172,7 +172,7 @@ export function OrdemServicoActions({
       await atribuirTecnicoOS(ordem.id, tecnicoId);
       onRefresh?.();
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao atribuir técnico");
     } finally {
       setTecnicoSelecionado(""); // volta pro placeholder — é uma ação de disparo único, não um campo de formulário
     }
@@ -193,7 +193,7 @@ export function OrdemServicoActions({
       await retomarOS(ordem.id);
       onRefresh?.("EM_ANDAMENTO");
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao retomar atendimento");
     }
   }
 
@@ -233,7 +233,7 @@ export function OrdemServicoActions({
                   await atribuirTecnicoOS(ordem.id, userId);
                   onRefresh?.("ATRIBUIDA"); // 👈
                 } catch (err) {
-                  console.error(err);
+                  notify.error(err instanceof Error ? err.message : "Erro ao assumir atendimento");
                 }
               }}
               className="w-full h-10 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
@@ -250,7 +250,7 @@ export function OrdemServicoActions({
                   await iniciarAtendimentoOS(ordem.id);
                   onRefresh?.("EM_ANDAMENTO"); // 👈
                 } catch (err) {
-                  console.error(err);
+                  notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
                 }
               }}
               className="w-full h-10 rounded-lg bg-amber-500 text-white text-sm font-medium hover:bg-amber-600"
@@ -406,7 +406,7 @@ export function OrdemServicoActions({
                   await atribuirTecnicoOS(ordem.id, userId);
                   onRefresh?.("ATRIBUIDA"); // 👈
                 } catch (err) {
-                  console.error(err);
+                  notify.error(err instanceof Error ? err.message : "Erro ao assumir atendimento");
                 }
               }}
               className="rounded px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
@@ -423,7 +423,7 @@ export function OrdemServicoActions({
                   await iniciarAtendimentoOS(ordem.id);
                   onRefresh?.("EM_ANDAMENTO"); // 👈
                 } catch (err) {
-                  console.error(err);
+                  notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
                 }
               }}
               className="rounded px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-100"

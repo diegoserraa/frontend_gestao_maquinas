@@ -40,8 +40,8 @@ export function getWsUrl(): string {
 async function fetchJson<T>(path: string): Promise<T> {
   try {
     return await apiGet<T>(path);
-  } catch {
-    throw new Error(`Erro ao buscar ${path}`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : `Erro ao buscar ${path}`);
   }
 }
 
@@ -74,8 +74,8 @@ export async function salvarParametros(
 ): Promise<MaquinaParametro[]> {
   try {
     return await apiPut<MaquinaParametro[]>(`/monitoramento/maquinas/${maquinaId}/parametros`, lista);
-  } catch {
-    throw new Error("Erro ao salvar parâmetros");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao salvar parâmetros");
   }
 }
 
@@ -121,8 +121,8 @@ export function getPendentes(): Promise<PendenteMonitoramento[]> {
 export async function resolverAlerta(id: number): Promise<void> {
   try {
     await apiPatch(`/monitoramento/alertas/${id}/resolver`);
-  } catch {
-    throw new Error("Erro ao resolver alerta");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao resolver alerta");
   }
 }
 

@@ -173,48 +173,44 @@ export default function Users() {
     }
   }
 
+  // Sem try/catch aqui de propósito: o UserModal é quem envolve esta
+  // chamada no try/catch dele, mostra o erro de verdade e mantém o modal
+  // aberto — engolir o erro aqui faria o modal achar que deu certo e
+  // fechar sozinho mesmo quando salvar falha.
   async function handleSave(
     dataForm: any
   ) {
-    try {
-      if (selectedUser) {
-        await updateUser(
-          selectedUser.id,
-          {
-            nome: dataForm.nome,
-            email: dataForm.email,
-            role: dataForm.role,
-            ativo: dataForm.ativo,
-          }
-        );
-
-        notify.success(
-          "Usuário atualizado"
-        );
-      } else {
-        await createUser({
+    if (selectedUser) {
+      await updateUser(
+        selectedUser.id,
+        {
           nome: dataForm.nome,
           email: dataForm.email,
-          senha: dataForm.senha,
           role: dataForm.role,
-        });
-
-        notify.success(
-          "Usuário criado"
-        );
-      }
-
-      await loadUsers();
-
-      setOpenModal(false);
-      setSelectedUser(undefined);
-    } catch (error) {
-      notify.error(
-        "Erro ao salvar usuário"
+          ativo: dataForm.ativo,
+        }
       );
 
-      console.error(error);
+      notify.success(
+        "Usuário atualizado"
+      );
+    } else {
+      await createUser({
+        nome: dataForm.nome,
+        email: dataForm.email,
+        senha: dataForm.senha,
+        role: dataForm.role,
+      });
+
+      notify.success(
+        "Usuário criado"
+      );
     }
+
+    await loadUsers();
+
+    setOpenModal(false);
+    setSelectedUser(undefined);
   }
 
   const filteredData = useMemo(() => {

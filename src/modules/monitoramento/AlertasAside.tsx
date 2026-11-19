@@ -144,8 +144,8 @@ export function AlertasAside({ alertas, onMudou, escuro = false, onIgnorarDemo }
       await resolverAlerta(a.id);
       notify.success("Alerta resolvido");
       onMudou();
-    } catch {
-      notify.error("Erro ao resolver");
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Erro ao resolver alerta");
     } finally {
       setOcupado(null);
     }

@@ -162,15 +162,15 @@ export async function exportarRelatorio(
 export async function getSetoresRelatorio(): Promise<SetorOption[]> {
   try {
     return await apiGet<SetorOption[]>("/setores");
-  } catch {
-    throw new Error("Falha ao consultar setores");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Falha ao consultar setores");
   }
 }
 
 export async function getMaquinasRelatorio(): Promise<MaquinaOption[]> {
   try {
     return await apiGet<MaquinaOption[]>("/maquinas");
-  } catch {
-    throw new Error("Falha ao consultar máquinas");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Falha ao consultar máquinas");
   }
 }

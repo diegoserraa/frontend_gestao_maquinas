@@ -100,39 +100,35 @@ export default function Sectors() {
     }
   }
 
+  // Sem try/catch aqui de propósito: o SectorModal é quem envolve esta
+  // chamada no try/catch dele, mostra o erro de verdade e mantém o modal
+  // aberto — engolir o erro aqui faria o modal achar que deu certo e
+  // fechar sozinho mesmo quando salvar falha.
   async function handleSave(dataForm: {
     nome: string;
     descricao: string;
   }) {
-    try {
-      if (selectedSector) {
-        await updateSector(
-          selectedSector.id,
-          dataForm
-        );
-
-        notify.success(
-          "Setor atualizado"
-        );
-      } else {
-        await createSector(dataForm);
-
-        notify.success(
-          "Setor criado"
-        );
-      }
-
-      await loadSectors();
-
-      setOpenModal(false);
-      setSelectedSector(undefined);
-    } catch (error) {
-      notify.error(
-        "Erro ao salvar setor"
+    if (selectedSector) {
+      await updateSector(
+        selectedSector.id,
+        dataForm
       );
 
-      console.error(error);
+      notify.success(
+        "Setor atualizado"
+      );
+    } else {
+      await createSector(dataForm);
+
+      notify.success(
+        "Setor criado"
+      );
     }
+
+    await loadSectors();
+
+    setOpenModal(false);
+    setSelectedSector(undefined);
   }
 
   const filteredData = useMemo(() => {

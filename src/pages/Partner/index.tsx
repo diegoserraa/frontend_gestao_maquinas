@@ -121,38 +121,36 @@ export default function Partners() {
     }
   }
 
+  // Sem try/catch aqui de propósito: o PartnerModal é quem envolve esta
+  // chamada no try/catch dele, mostra o erro de verdade e mantém o modal
+  // aberto — engolir o erro aqui faria o modal achar que deu certo e
+  // fechar sozinho mesmo quando salvar falha.
   async function handleSave(
     dataForm: any
   ) {
-    try {
-      if (selectedPartner) {
-        await updatePartner(
-          selectedPartner.id,
-          dataForm
-        );
+    if (selectedPartner) {
+      await updatePartner(
+        selectedPartner.id,
+        dataForm
+      );
 
-        notify.success(
-          "Parceiro atualizado"
-        );
-      } else {
-        await createPartner(
-          dataForm
-        );
+      notify.success(
+        "Parceiro atualizado"
+      );
+    } else {
+      await createPartner(
+        dataForm
+      );
 
-        notify.success(
-          "Parceiro criado"
-        );
-      }
-
-      await loadPartners();
-
-      setOpenModal(false);
-      setSelectedPartner(undefined);
-    } catch {
-      notify.error(
-        "Erro ao salvar parceiro"
+      notify.success(
+        "Parceiro criado"
       );
     }
+
+    await loadPartners();
+
+    setOpenModal(false);
+    setSelectedPartner(undefined);
   }
 
   const filteredData =

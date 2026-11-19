@@ -57,8 +57,8 @@ export function ParametrosMaquina({ maquinaId, onSalvou }: Props) {
       setLista(salvos);
       notify.success("Parâmetros salvos");
       onSalvou?.();
-    } catch {
-      notify.error("Erro ao salvar parâmetros");
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Erro ao salvar parâmetros");
     } finally {
       setSalvando(false);
     }

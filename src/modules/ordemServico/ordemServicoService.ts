@@ -35,8 +35,8 @@ export async function listarOrdensServico(): Promise<OrdemServicoDaLista[]> {
 export async function getOrdensByMachineId(id: number): Promise<OrdemServicoDaMaquina[]> {
   try {
     return await apiGet<OrdemServicoDaMaquina[]>(`/maquinas/${id}/os`);
-  } catch {
-    throw new Error("Erro ao buscar ordens de serviço");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao buscar ordens de serviço");
   }
 }
 
@@ -72,8 +72,8 @@ export async function createOrdemServico(data: {
 }): Promise<{ id: number }> {
   try {
     return await apiPost<{ id: number }>("/ordens-servico", data);
-  } catch {
-    throw new Error("Erro ao criar ordem de serviço");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao criar ordem de serviço");
   }
 }
 
@@ -84,8 +84,8 @@ export async function createOrdemServico(data: {
 export async function atribuirTecnicoOS(osId: number, id_tecnico: number): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/atribuir`, { id_tecnico });
-  } catch {
-    throw new Error("Erro ao atribuir técnico");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atribuir técnico");
   }
 }
 
@@ -96,8 +96,8 @@ export async function atribuirTecnicoOS(osId: number, id_tecnico: number): Promi
 export async function atribuirExternoOS(osId: number): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/atribuir`, { externo: true });
-  } catch {
-    throw new Error("Erro ao definir técnico externo");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao definir técnico externo");
   }
 }
 
@@ -107,8 +107,8 @@ export async function atribuirExternoOS(osId: number): Promise<OrdemServico> {
 export async function iniciarAtendimentoOS(osId: number): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/iniciar`);
-  } catch {
-    throw new Error("Erro ao iniciar atendimento");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao iniciar atendimento");
   }
 }
 
@@ -119,16 +119,16 @@ export async function iniciarAtendimentoOS(osId: number): Promise<OrdemServico> 
 export async function pausarOS(osId: number, motivo: string): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/pausar`, { motivo });
-  } catch {
-    throw new Error("Erro ao pausar OS");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao pausar OS");
   }
 }
 
 export async function retomarOS(osId: number): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/retomar`);
-  } catch {
-    throw new Error("Erro ao retomar OS");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao retomar OS");
   }
 }
 
@@ -136,8 +136,8 @@ export async function retomarOS(osId: number): Promise<OrdemServico> {
 export async function listarPausasOS(osId: number): Promise<PausaOS[]> {
   try {
     return await apiGet<PausaOS[]>(`/ordens-servico/${osId}/pausas`);
-  } catch {
-    throw new Error("Erro ao buscar o histórico de pausas");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao buscar o histórico de pausas");
   }
 }
 
@@ -163,8 +163,8 @@ export async function finalizarOS(
           }
         : {}),
     });
-  } catch {
-    throw new Error("Erro ao finalizar OS");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao finalizar OS");
   }
 }
 
@@ -174,23 +174,23 @@ export async function finalizarOS(
 export async function cancelarOS(osId: number, motivo_cancelamento: string): Promise<OrdemServico> {
   try {
     return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/cancelar`, { motivo_cancelamento });
-  } catch {
-    throw new Error("Erro ao cancelar OS");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao cancelar OS");
   }
 }
 
 export async function listarTecnicos(): Promise<Tecnico[]> {
   try {
     return await apiGet<Tecnico[]>("/usuarios/tecnicos");
-  } catch {
-    throw new Error("Erro ao buscar técnicos");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao buscar técnicos");
   }
 }
 
 export async function getOrdemServicoById(id: number): Promise<OrdemServico> {
   try {
     return await apiGet<OrdemServico>(`/ordens-servico/${id}`);
-  } catch {
-    throw new Error("Erro ao buscar ordem de serviço");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao buscar ordem de serviço");
   }
 }

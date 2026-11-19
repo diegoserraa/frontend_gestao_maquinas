@@ -5,6 +5,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import { RotaComPermissao, RotaSoAdmin } from "@/modules/permissoes/Pode";
 import ProtectedRoute from "@/routes/protectRoutes";
 import { RouteError } from "@/components/RouteError";
+import { ErrorFallback } from "@/components/ErrorFallback";
 
 
 import Dashboard from "@/pages/Dashboard";
@@ -182,10 +183,16 @@ export const router = createBrowserRouter([
         ),
       },
 
+      // qualquer link quebrado/digitado errado dentro do sistema logado cai
+      // aqui — igual a tela de erro, mantendo a cara do sistema em vez do
+      // "404" genérico do navegador/React Router
+      {
+        path: "*",
+        element: <ErrorFallback mensagem="Página não encontrada (404)." />,
+      },
 
     ],
 
   },
-
 
 ]);

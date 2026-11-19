@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { notify } from "@/lib/notify";
 import { MachineForm, type MachineFormData } from "@/components/forms/MachineForm";
 import { AttachmentUploader } from "@/modules/attachment/attachmentUploader";
 import { PlanosManutencaoTab } from "@/modules/machine/PlanosManutencaoTab";
@@ -42,7 +43,7 @@ export function NovaMaquinaWizard({ sectors, onCriarMaquina, onSaveAnexos, onCon
       setMaquinaCriada(criada);
       setEtapa(2);
     } catch (error) {
-      console.error(error);
+      notify.error(error instanceof Error ? error.message : "Erro ao criar máquina");
     } finally {
       setCriando(false);
     }
@@ -56,7 +57,7 @@ export function NovaMaquinaWizard({ sectors, onCriarMaquina, onSaveAnexos, onCon
       }
       onConcluir();
     } catch (error) {
-      console.error(error);
+      notify.error(error instanceof Error ? error.message : "Erro ao salvar os anexos");
     } finally {
       setConcluindo(false);
     }

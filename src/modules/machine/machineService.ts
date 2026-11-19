@@ -31,16 +31,16 @@ function montarFormData(payload: any): FormData {
 export async function createMachine(payload: any): Promise<Machine> {
   try {
     return await apiUpload<Machine>("/maquinas", montarFormData(payload), "POST");
-  } catch {
-    throw new Error("Erro ao criar máquina");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao criar máquina");
   }
 }
 
 export async function updateMachine(id: number, payload: any): Promise<Machine> {
   try {
     return await apiUpload<Machine>(`/maquinas/${id}`, montarFormData(payload), "PUT");
-  } catch {
-    throw new Error("Erro ao atualizar máquina");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atualizar máquina");
   }
 }
 
@@ -51,8 +51,8 @@ export async function deleteMachine(id: number) {
 export async function toggleMachineStatus(id: number): Promise<Machine> {
   try {
     return await apiPatch<Machine>(`/maquinas/${id}/status`);
-  } catch {
-    throw new Error("Erro ao alterar status da máquina");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao alterar status da máquina");
   }
 }
 
@@ -60,8 +60,8 @@ export async function toggleMachineStatus(id: number): Promise<Machine> {
 export async function toggleMonitoramento(id: number, ativo: boolean): Promise<Machine> {
   try {
     return await apiPatch<Machine>(`/maquinas/${id}/monitoramento`, { ativo });
-  } catch {
-    throw new Error("Erro ao atualizar monitoramento da máquina");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atualizar monitoramento da máquina");
   }
 }
 
@@ -80,8 +80,8 @@ export async function criarVinculoExterno(dados: NovoVinculoExterno): Promise<Ma
 export async function gerarPareamento(id: number): Promise<PareamentoGerado> {
   try {
     return await apiPost<PareamentoGerado>(`/maquinas/${id}/pareamento`);
-  } catch {
-    throw new Error("Erro ao gerar código de pareamento");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao gerar código de pareamento");
   }
 }
 

@@ -60,8 +60,8 @@ function buildQuery(
 async function fetchJson<T>(path: string): Promise<T> {
   try {
     return await apiGet<T>(path);
-  } catch {
-    throw new Error(`Erro ao buscar ${path}`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : `Erro ao buscar ${path}`);
   }
 }
 

@@ -1,4 +1,5 @@
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
+import { notify } from "@/lib/notify";
 import { useState, useEffect } from "react";
 import { Loader2, Save } from "lucide-react";
 
@@ -117,7 +118,7 @@ export function MachineModal({
       setSalvandoDados(true);
       await onSaveDados(data);
     } catch (error) {
-      console.error(error);
+      notify.error(error instanceof Error ? error.message : "Erro ao salvar a máquina");
     } finally {
       setSalvandoDados(false);
     }
@@ -133,7 +134,7 @@ export function MachineModal({
       setNewFiles([]);
       setRemovedIds([]);
     } catch (error) {
-      console.error(error);
+      notify.error(error instanceof Error ? error.message : "Erro ao salvar os anexos");
     } finally {
       setSalvandoAnexos(false);
     }

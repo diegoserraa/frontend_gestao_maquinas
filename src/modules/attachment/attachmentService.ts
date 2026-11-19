@@ -37,8 +37,8 @@ export async function getOSAttachments(osId: number): Promise<Anexo[]> {
 async function uploadAnexo(formData: FormData): Promise<Anexo> {
   try {
     return await apiUpload<Anexo>("/anexos/upload", formData);
-  } catch {
-    throw new Error("Erro ao enviar anexo");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao enviar anexo");
   }
 }
 
@@ -69,8 +69,8 @@ export async function uploadOSFechamentoAttachment(osId: number, file: File): Pr
 export async function deleteAttachment(id: number): Promise<void> {
   try {
     await apiDelete(`/anexos/${id}`);
-  } catch {
-    throw new Error("Erro ao excluir anexo");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao excluir anexo");
   }
 }
 

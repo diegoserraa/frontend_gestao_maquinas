@@ -22,6 +22,7 @@ import {
   uploadOSFechamentoAttachment,
 } from "@/modules/attachment/attachmentService";
 import { getPartners } from "@/modules/partner/partnerService";
+import { notify } from "@/lib/notify";
 import type { Partner } from "@/modules/partner/partnerTypes";
 import { Loader2, Search, Building2, X as XIcon } from "lucide-react";
 
@@ -110,7 +111,7 @@ export function FinalizarOrdemServicoModal({
       );
       setExistingAttachments(fechamento.map(anexoToExisting));
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao carregar os anexos");
     } finally {
       setLoadingAttachments(false);
     }
@@ -122,7 +123,7 @@ export function FinalizarOrdemServicoModal({
       const data = await getPartners();
       setPartners(data ?? []);
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao carregar parceiros");
     } finally {
       setLoadingPartners(false);
     }
@@ -221,7 +222,7 @@ export function FinalizarOrdemServicoModal({
       setRemovedIds([]);
       onClose();
     } catch (err) {
-      console.error("[FinalizarOS] erro:", err);
+      notify.error(err instanceof Error ? err.message : "Erro ao finalizar a O.S.");
     } finally {
       setLoading(false);
     }
