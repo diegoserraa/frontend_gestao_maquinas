@@ -36,7 +36,9 @@ export default function Header({ openSidebar }: Props) {
       {/* LEFT */}
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={openSidebar}
+          aria-label="Abrir menu"
           className="
             md:hidden
             w-9 h-9

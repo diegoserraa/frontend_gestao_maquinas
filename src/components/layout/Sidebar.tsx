@@ -43,7 +43,9 @@ export default function Sidebar({
           {!isCollapsed && <Logo size={30} textoClassName="text-base" />}
 
           <button
+            type="button"
             onClick={toggleCollapse}
+            aria-label={isCollapsed ? "Expandir menu" : "Recolher menu"}
             className={cn(
               "w-8 h-8 flex items-center justify-center rounded-lg",
               "hover:bg-blue-100 transition active:scale-95"
@@ -95,7 +97,9 @@ export default function Sidebar({
       {/* FOOTER */}
       <div className="border-t border-blue-100 p-2 space-y-2">
         <button
+          type="button"
           onClick={handleLogout}
+          aria-label="Sair"
           className={cn(
             "group w-full flex items-center rounded-xl",
             "transition-all duration-200",

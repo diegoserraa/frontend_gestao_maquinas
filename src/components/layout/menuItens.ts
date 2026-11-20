@@ -6,6 +6,7 @@ import {
   FileBarChart,
   Handshake,
   LayoutDashboard,
+  Mail,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +32,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { label: "Usuários", path: "/user", icon: Users, qualquer: ["usuarios.ver"] },
   { label: "Relatórios", path: "/reports", icon: FileBarChart, qualquer: ["relatorios.ver"] },
   { label: "Empresas", path: "/admin/empresas", icon: Factory, soAdmin: true },
+  { label: "Contatos do site", path: "/admin/contatos-site", icon: Mail, soAdmin: true },
 ];
 
 /** Só os itens que o usuário logado pode acessar. */

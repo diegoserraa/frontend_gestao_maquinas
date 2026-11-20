@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 
@@ -6,26 +7,38 @@ import { RotaComPermissao, RotaSoAdmin } from "@/modules/permissoes/Pode";
 import ProtectedRoute from "@/routes/protectRoutes";
 import { RouteError } from "@/components/RouteError";
 import { ErrorFallback } from "@/components/ErrorFallback";
+import { PageLoading } from "@/components/PageLoading";
 
 
+// Login, trocar senha e o Dashboard (primeira tela depois de logar) ficam
+// FORA do lazy de propósito — são as primeiras telas que a pessoa vê, têm
+// que aparecer na hora. O resto só carrega o código quando a pessoa de
+// fato navega pra lá, em vez de tudo (inclusive telas de admin que a
+// maioria nunca abre) ir no mesmo pacote carregado no primeiro acesso.
 import Dashboard from "@/pages/Dashboard";
-import Machines from "@/pages/Machines";
-import Sector from "@/pages/Sector";
-import User from "@/pages/User";
-import Partner from "@/pages/Partner";
-
-import MachineDetails from "@/pages/Mantenance";
 import Login from "@/pages/Login";
-
-import OrdemServicoDetails from "@/pages/OrdemServico";
-import Reports from "@/pages/Relatorio";
-import Monitoring from "@/pages/Monitoring";
-import MonitoringLayout from "@/pages/Monitoring/MonitoringLayout";
-import MonitoringRelatorios from "@/pages/Monitoring/Relatorios";
-import MonitoringAdicionarMaquinas from "@/pages/Monitoring/AdicionarMaquinas";
-import Empresas from "@/pages/Empresas";
 import TrocarSenha from "@/pages/TrocarSenha";
-import Vitrine from "@/pages/Vitrine";
+
+const Machines = lazy(() => import("@/pages/Machines"));
+const Sector = lazy(() => import("@/pages/Sector"));
+const User = lazy(() => import("@/pages/User"));
+const Partner = lazy(() => import("@/pages/Partner"));
+const MachineDetails = lazy(() => import("@/pages/Mantenance"));
+const OrdemServicoDetails = lazy(() => import("@/pages/OrdemServico"));
+const Reports = lazy(() => import("@/pages/Relatorio"));
+const Monitoring = lazy(() => import("@/pages/Monitoring"));
+const MonitoringLayout = lazy(() => import("@/pages/Monitoring/MonitoringLayout"));
+const MonitoringRelatorios = lazy(() => import("@/pages/Monitoring/Relatorios"));
+const MonitoringAdicionarMaquinas = lazy(() => import("@/pages/Monitoring/AdicionarMaquinas"));
+const Empresas = lazy(() => import("@/pages/Empresas"));
+const ContatosSite = lazy(() => import("@/pages/ContatosSite"));
+const Vitrine = lazy(() => import("@/pages/Vitrine"));
+
+/** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
+ * mesmo <Suspense> em cada uma das entradas abaixo. */
+function comCarregamento(children: ReactNode) {
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>;
+}
 
 
 
@@ -55,7 +68,7 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <RotaComPermissao permissao="monitoramento.ver">
-          <Vitrine />
+          {comCarregamento(<Vitrine />)}
         </RotaComPermissao>
       </ProtectedRoute>
     ),
@@ -89,7 +102,7 @@ export const router = createBrowserRouter([
         path: "machines",
         element: (
           <RotaComPermissao permissao="maquinas.ver">
-            <Machines />
+            {comCarregamento(<Machines />)}
           </RotaComPermissao>
         ),
       },
@@ -99,17 +112,17 @@ export const router = createBrowserRouter([
         path: "monitoring",
         element: (
           <RotaComPermissao permissao="monitoramento.ver">
-            <MonitoringLayout />
+            {comCarregamento(<MonitoringLayout />)}
           </RotaComPermissao>
         ),
         children: [
-          { index: true, element: <Monitoring /> },
-          { path: "relatorios", element: <MonitoringRelatorios /> },
+          { index: true, element: comCarregamento(<Monitoring />) },
+          { path: "relatorios", element: comCarregamento(<MonitoringRelatorios />) },
           {
             path: "maquinas",
             element: (
               <RotaComPermissao permissao="monitoramento.configurar_limites">
-                <MonitoringAdicionarMaquinas />
+                {comCarregamento(<MonitoringAdicionarMaquinas />)}
               </RotaComPermissao>
             ),
           },
@@ -121,7 +134,7 @@ export const router = createBrowserRouter([
         path: "machines/:id",
         element: (
           <RotaComPermissao permissao="maquinas.ver">
-            <MachineDetails />
+            {comCarregamento(<MachineDetails />)}
           </RotaComPermissao>
         ),
       },
@@ -131,7 +144,7 @@ export const router = createBrowserRouter([
         path: "ordens-servico/:id",
         element: (
           <RotaComPermissao qualquer={["os.ver", "os.ver_proprias"]}>
-            <OrdemServicoDetails />
+            {comCarregamento(<OrdemServicoDetails />)}
           </RotaComPermissao>
         ),
       },
@@ -141,7 +154,7 @@ export const router = createBrowserRouter([
         path: "sector",
         element: (
           <RotaComPermissao permissao="setores.ver">
-            <Sector />
+            {comCarregamento(<Sector />)}
           </RotaComPermissao>
         ),
       },
@@ -151,7 +164,7 @@ export const router = createBrowserRouter([
         path: "partner",
         element: (
           <RotaComPermissao permissao="parceiros.ver">
-            <Partner />
+            {comCarregamento(<Partner />)}
           </RotaComPermissao>
         ),
       },
@@ -161,7 +174,7 @@ export const router = createBrowserRouter([
         path: "user",
         element: (
           <RotaComPermissao permissao="usuarios.ver">
-            <User />
+            {comCarregamento(<User />)}
           </RotaComPermissao>
         ),
       },
@@ -169,7 +182,16 @@ export const router = createBrowserRouter([
         path: "admin/empresas",
         element: (
           <RotaSoAdmin>
-            <Empresas />
+            {comCarregamento(<Empresas />)}
+          </RotaSoAdmin>
+        ),
+      },
+
+      {
+        path: "admin/contatos-site",
+        element: (
+          <RotaSoAdmin>
+            {comCarregamento(<ContatosSite />)}
           </RotaSoAdmin>
         ),
       },
@@ -178,7 +200,7 @@ export const router = createBrowserRouter([
         path: "reports",
         element: (
           <RotaComPermissao permissao="relatorios.ver">
-            <Reports />
+            {comCarregamento(<Reports />)}
           </RotaComPermissao>
         ),
       },
