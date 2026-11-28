@@ -177,13 +177,28 @@ function Campo({
   value: number | null;
   onChange: (v: string) => void;
 }) {
+  // texto digitado fica separado do valor numérico: se o input mostrasse
+  // "value" direto, cada tecla reconvertia pra number e o "." (ou "," de
+  // casa decimal) digitado sumia na hora — dava a impressão de só aceitar
+  // inteiro. Só resincroniza com o valor de fora quando ele realmente mudou
+  // por outro motivo (não pela própria digitação, que já está refletida).
+  const [texto, setTexto] = useState(() => (value === null ? "" : String(value)));
+
+  useEffect(() => {
+    if (num(texto) !== value) setTexto(value === null ? "" : String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[11px] text-slate-500">{label}</span>
       <input
         inputMode="decimal"
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          onChange(e.target.value);
+        }}
         className="h-9 rounded-lg border border-slate-200 px-2 text-sm text-slate-700 outline-none focus:border-blue-400"
       />
     </label>
