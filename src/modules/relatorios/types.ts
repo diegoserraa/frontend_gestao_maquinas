@@ -91,7 +91,11 @@ export type InspecaoRelatorioItem = {
   total_reprovados: number | string;
   total_na: number | string;
   teve_os: boolean;
+  os_pendentes: number | string;
+  os_finalizadas: number | string;
+  os_canceladas: number | string;
   itens_reprovados?: string | null;
+  situacao: "ok" | "pendente" | "resolvida" | "cancelada" | "sem_os";
 };
 
 export type IndicadorMaquinaItem = {

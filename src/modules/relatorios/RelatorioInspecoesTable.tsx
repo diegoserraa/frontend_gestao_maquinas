@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ClipboardCheck, Inbox, Wrench, X } from "lucide-react";
+import { Check, ClipboardCheck, Inbox, X } from "lucide-react";
 
 import {
   Table,
@@ -15,6 +15,14 @@ import { Pagination } from "@/components/data/Pagination";
 import { DataTableLoading } from "@/components/data/DataTableLoading";
 
 import type { InspecaoRelatorioItem } from "../relatorios/types";
+
+const SITUACAO_STYLES: Record<InspecaoRelatorioItem["situacao"], { label: string; className: string; accent: string }> = {
+  ok: { label: "OK", className: "bg-emerald-50 text-emerald-700 border-emerald-100", accent: "bg-emerald-400" },
+  resolvida: { label: "Resolvida", className: "bg-emerald-50 text-emerald-700 border-emerald-100", accent: "bg-emerald-400" },
+  pendente: { label: "Pendente", className: "bg-rose-50 text-rose-700 border-rose-100", accent: "bg-rose-400" },
+  sem_os: { label: "Sem O.S.", className: "bg-amber-50 text-amber-700 border-amber-100", accent: "bg-amber-400" },
+  cancelada: { label: "Cancelada", className: "bg-slate-100 text-slate-500 border-slate-200", accent: "bg-slate-300" },
+};
 
 function formatarData(iso?: string | null) {
   if (!iso) return "-";
@@ -41,14 +49,11 @@ function CardsLoading() {
 
 function InspecaoCard({ item }: { item: InspecaoRelatorioItem }) {
   const reprovados = Number(item.total_reprovados);
+  const situacao = SITUACAO_STYLES[item.situacao];
 
   return (
     <div className="relative overflow-hidden rounded-xl bg-white ring-1 ring-slate-200/70 shadow-sm">
-      <div
-        className={`absolute left-0 top-0 h-full w-1 opacity-80 ${
-          reprovados > 0 ? "bg-rose-400" : "bg-emerald-400"
-        }`}
-      />
+      <div className={`absolute left-0 top-0 h-full w-1 opacity-80 ${situacao.accent}`} />
 
       <div className="pl-4 pr-3.5 py-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -62,11 +67,9 @@ function InspecaoCard({ item }: { item: InspecaoRelatorioItem }) {
             </div>
           </div>
 
-          {item.teve_os && (
-            <Badge variant="outline" className="text-[10px] shrink-0 bg-violet-50 text-violet-700 border-violet-100">
-              <Wrench size={10} className="mr-0.5" /> O.S.
-            </Badge>
-          )}
+          <Badge variant="outline" className={`text-[10px] shrink-0 ${situacao.className}`}>
+            {situacao.label}
+          </Badge>
         </div>
 
         <div className="mt-2.5 flex items-center gap-3 text-xs">
@@ -129,7 +132,7 @@ export function RelatorioInspecoesTable({ dados, loading = false }: Props) {
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">OK</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Reprovados</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">N/A</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Virou O.S.?</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Situação</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Data</TableHead>
                 </TableRow>
               </TableHeader>
@@ -165,13 +168,9 @@ export function RelatorioInspecoesTable({ dados, loading = false }: Props) {
                         </TableCell>
                         <TableCell className="text-xs text-slate-400 text-right tabular-nums">{item.total_na}</TableCell>
                         <TableCell>
-                          {item.teve_os ? (
-                            <Badge variant="outline" className="text-[10px] bg-violet-50 text-violet-700 border-violet-100">
-                              Sim
-                            </Badge>
-                          ) : (
-                            <span className="text-xs text-slate-400">Não</span>
-                          )}
+                          <Badge variant="outline" className={`text-[10px] ${SITUACAO_STYLES[item.situacao].className}`}>
+                            {SITUACAO_STYLES[item.situacao].label}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-xs text-slate-500 whitespace-nowrap">{formatarData(item.criado_em)}</TableCell>
                       </TableRow>
