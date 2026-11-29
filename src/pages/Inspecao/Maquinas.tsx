@@ -75,7 +75,7 @@ function LinhaMaquina({
           }}
           disabled={!podeEditar}
         >
-          <SelectTrigger className="h-9 w-40 text-xs">
+          <SelectTrigger className="h-9 w-full text-xs sm:w-40">
             <SelectValue placeholder="Modelo" />
           </SelectTrigger>
           <SelectContent>
@@ -93,7 +93,7 @@ function LinhaMaquina({
           onBlur={() => ativa && onAplicar(true, rascunho.modeloId, rascunho.intervaloDias)}
           disabled={!podeEditar}
           placeholder="a cada ___ dias"
-          className="h-9 w-32 text-xs"
+          className="h-9 w-full text-xs sm:w-32"
         />
 
         {status && (

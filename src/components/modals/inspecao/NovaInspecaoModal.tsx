@@ -220,7 +220,11 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
   const [enviado, setEnviado] = useState<{ fotosComFalha: number; osAbertas: number } | null>(null);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 640);
+    // < 1024 (não só "sm") de propósito: quem preenche um checklist andando
+    // pela fábrica normalmente está com celular OU tablet na mão, os dois
+    // se beneficiam do modo tela cheia/touch — o modal menor fica reservado
+    // pra quem realmente está sentado num desktop revisando pelo navegador
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
@@ -404,35 +408,41 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
           showCloseButton={false}
           className="fixed inset-0 top-0 left-0 flex h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0"
         >
-          <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 border-b bg-gradient-to-b from-slate-50/80 to-white px-4 py-3 text-left">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              aria-label="Cancelar e voltar pra máquina"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-200">
-              <ClipboardCheck size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="truncate text-left text-sm font-semibold text-slate-900">Nova inspeção</DialogTitle>
-              <DialogDescription className="truncate text-left text-xs text-slate-500">{machineName}</DialogDescription>
+          <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 border-b bg-gradient-to-b from-slate-50/80 to-white px-4 py-3 text-left sm:px-6">
+            <div className="mx-auto flex w-full max-w-xl items-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                aria-label="Cancelar e voltar pra máquina"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-200">
+                <ClipboardCheck size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="truncate text-left text-sm font-semibold text-slate-900">Nova inspeção</DialogTitle>
+                <DialogDescription className="truncate text-left text-xs text-slate-500">{machineName}</DialogDescription>
+              </div>
             </div>
           </DialogHeader>
 
           {mostrandoFormulario && total > 0 && (
-            <div className="shrink-0 border-b border-slate-100 bg-white px-4 pb-3 pt-1">
-              <CabecalhoProgresso passo={passo} total={total} drafts={drafts} />
+            <div className="shrink-0 border-b border-slate-100 bg-white px-4 pb-3 pt-1 sm:px-6">
+              <div className="mx-auto w-full max-w-xl">
+                <CabecalhoProgresso passo={passo} total={total} drafts={drafts} />
+              </div>
             </div>
           )}
 
-          <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4">{corpo}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:px-6">
+            <div className="mx-auto w-full max-w-xl">{corpo}</div>
+          </div>
 
           {mostrandoFormulario && (
-            <div className="shrink-0 border-t border-slate-200 bg-white p-3">
-              <div className="flex items-center justify-between gap-2">
+            <div className="shrink-0 border-t border-slate-200 bg-white p-3 sm:px-6">
+              <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-2">
                 {botaoVoltarPasso}
                 {botaoAvancarOuEnviar}
               </div>
