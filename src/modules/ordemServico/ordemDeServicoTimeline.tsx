@@ -17,7 +17,7 @@ import {
   type PausaOS,
 } from "./pausaOSLogica";
 
-type StatusOS = "aberta" | "atribuida" | "andamento" | "pausada" | "retomada" | "finalizada" | "cancelada";
+export type StatusOS = "aberta" | "atribuida" | "andamento" | "pausada" | "retomada" | "finalizada" | "cancelada";
 
 type EventoOS = {
   id: number | string;
@@ -27,6 +27,39 @@ type EventoOS = {
   status: StatusOS;
   origemAnexo?: "OS_ABERTURA" | "OS_FECHAMENTO";
 };
+
+// a máquina de estados da O.S. já garante abertura → atribuição →
+// andamento → finalização/cancelamento, nessa ordem; pausa/retomada vivem
+// no mesmo estágio do andamento (podem repetir, ordenadas entre si pela
+// própria data).
+const ESTAGIO_OS: Record<StatusOS, number> = {
+  aberta: 0,
+  atribuida: 1,
+  andamento: 2,
+  pausada: 2,
+  retomada: 2,
+  finalizada: 3,
+  cancelada: 3,
+};
+
+/**
+ * Ordena os eventos da linha do tempo pelo estágio do ciclo de vida
+ * primeiro, e só dentro do mesmo estágio pela data — não pela data sozinha.
+ * Achamos O.S. reais (ex.: #3219-3226) com data_atribuicao gravada DEPOIS
+ * de data_inicio_atendimento (resquício de um bug antigo de fuso horário em
+ * colunas sem timezone, corrigido na migração 2026_10_08_timezone_datas,
+ * mas os valores históricos ficaram do jeito que já estavam); ordenar só
+ * por data faria essas O.S. mostrarem "Em andamento" antes de "Atribuição
+ * ao técnico" — logicamente impossível, já que a máquina de estados exige
+ * passar por ATRIBUIDA antes de EM_ANDAMENTO.
+ */
+export function ordenarEventosOS<T extends { status: StatusOS; data: string }>(eventos: T[]): T[] {
+  return [...eventos].sort((a, b) => {
+    const diferencaEstagio = ESTAGIO_OS[a.status] - ESTAGIO_OS[b.status];
+    if (diferencaEstagio !== 0) return diferencaEstagio;
+    return new Date(a.data).getTime() - new Date(b.data).getTime();
+  });
+}
 
 const STATUS_CONFIG = {
   aberta: {
@@ -376,8 +409,7 @@ if (os.data_inicio_atendimento) {
     });
   }
 
-  // ordem cronológica (empate mantém a ordem em que foram montados)
-  eventos.sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+  const eventosOrdenados = ordenarEventosOS(eventos);
 
   const totalPausado = pausas.reduce((soma, p) => soma + (p.duracao_segundos ?? 0), 0) + segundosDaPausaAtual(os);
 
@@ -421,8 +453,8 @@ if (os.data_inicio_atendimento) {
         {/* TIMELINE */}
         <div className="p-4 overflow-y-auto max-h-[60vh]">
           <div className="flex flex-col">
-            {eventos.map((ev, index) => {
-              const isLast = index === eventos.length - 1;
+            {eventosOrdenados.map((ev, index) => {
+              const isLast = index === eventosOrdenados.length - 1;
               const cfg = STATUS_CONFIG[ev.status];
               const Icon = cfg.icon;
 

@@ -66,6 +66,14 @@ export async function uploadOSFechamentoAttachment(osId: number, file: File): Pr
   return uploadAnexo(formData);
 }
 
+export async function uploadInspecaoRespostaAttachment(respostaId: number, file: File): Promise<Anexo> {
+  const formData = new FormData();
+  formData.append("arquivo", file);
+  formData.append("origem", "INSPECAO_RESPOSTA");
+  formData.append("inspecao_resposta_id", String(respostaId));
+  return uploadAnexo(formData);
+}
+
 export async function deleteAttachment(id: number): Promise<void> {
   try {
     await apiDelete(`/anexos/${id}`);

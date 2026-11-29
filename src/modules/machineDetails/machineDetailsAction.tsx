@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  ClipboardCheck,
   Activity,
   Wrench,
   Timer,
@@ -25,10 +26,12 @@ type Papel = UserRole;
 interface MachineDetailsActionsProps {
   machineId: number;
   papel?: Papel;
+  inspecaoAtivo?: boolean;
 
   onCreateOS?: (machineId: number) => void;
   onViewOS?: () => void;
   onHistory?: () => void;
+  onNovaInspecao?: () => void;
 }
 
 interface IndicadoresPorMaquina {
@@ -223,8 +226,10 @@ function KpiCard({
 export function MachineDetailsActions({
   machineId,
   papel,
+  inspecaoAtivo,
   onCreateOS,
   onViewOS,
+  onNovaInspecao,
 }: MachineDetailsActionsProps) {
   const [indicadores, setIndicadores] =
     useState<IndicadoresPorMaquina | null>(null);
@@ -233,11 +238,12 @@ export function MachineDetailsActions({
     useState(true);
 
   /* =========================
-     PERMISSÃO PARA ABRIR OS
+     PERMISSÃO PARA ABRIR OS / INSPEÇÃO
   ========================= */
 
   const { pode } = usePermissoes();
   const podeAbrirOS = pode("os.criar");
+  const podeInspecionar = inspecaoAtivo && pode("inspecao.realizar");
 
   /* =========================
      CARREGAR INDICADORES
@@ -353,6 +359,35 @@ export function MachineDetailsActions({
               </button>
             )}
 
+            {podeInspecionar && (
+              <button
+                type="button"
+                onClick={() => onNovaInspecao?.()}
+                className="
+                  h-8
+                  min-w-[115px]
+                  flex
+                  items-center
+                  justify-center
+                  gap-1.5
+                  rounded-lg
+                  px-3
+                  text-[11px]
+                  font-semibold
+                  bg-emerald-600
+                  text-white
+                  hover:bg-emerald-700
+                  transition-all
+                  shadow-sm
+                  hover:shadow
+                  active:scale-[0.98]
+                "
+              >
+                <ClipboardCheck size={13} />
+                Nova inspeção
+              </button>
+            )}
+
             {avisoPausadas}
 
             <span
@@ -446,6 +481,36 @@ export function MachineDetailsActions({
             >
               <Plus size={14} />
               Nova Ordem de Serviço
+            </button>
+          )}
+
+          {podeInspecionar && (
+            <button
+              type="button"
+              onClick={() => onNovaInspecao?.()}
+              className="
+                mt-2
+                h-9
+                w-full
+                flex
+                items-center
+                justify-center
+                gap-1.5
+                rounded-lg
+                px-3
+                text-[11px]
+                font-semibold
+                bg-emerald-600
+                text-white
+                hover:bg-emerald-700
+                transition-all
+                shadow-sm
+                hover:shadow
+                active:scale-[0.98]
+              "
+            >
+              <ClipboardCheck size={14} />
+              Nova inspeção
             </button>
           )}
 

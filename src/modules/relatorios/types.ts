@@ -79,6 +79,21 @@ export type AlertaMonitoramentoItem = {
   duracao_segundos: number | string;
 };
 
+export type InspecaoRelatorioItem = {
+  id: number;
+  maquina_nome: string;
+  setor_nome?: string | null;
+  modelo_nome: string;
+  tecnico_nome?: string | null;
+  criado_em: string;
+  total_itens: number | string;
+  total_ok: number | string;
+  total_reprovados: number | string;
+  total_na: number | string;
+  teve_os: boolean;
+  itens_reprovados?: string | null;
+};
+
 export type IndicadorMaquinaItem = {
   maquina_nome: string;
   setor_nome?: string | null;

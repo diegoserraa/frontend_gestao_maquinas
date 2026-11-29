@@ -37,6 +37,7 @@ import { getMachineDetailsMobileColumns } from "../../modules/machineDetails/mac
 import { useSectors } from "@/hooks/useSector";
 import { OrdemServicoTimeline } from "../../modules/ordemServico/ordemDeServicoTimeline";
 import { OrdemServicoModal } from "../../components/modals/ordemServico/CriarOrdemServico";
+import { NovaInspecaoModal } from "../../components/modals/inspecao/NovaInspecaoModal";
 
 /* ------------------------------------------------------------------ */
 /* SKELETONS — mesmo padrão visual do restante da tela (rounded-2xl,   */
@@ -139,6 +140,9 @@ export default function MachineDetails() {
 
   // 👇 MODAL CREATE OS
   const [openCreateOS, setOpenCreateOS] = useState(false);
+
+  // 👇 MODAL NOVA INSPEÇÃO
+  const [openNovaInspecao, setOpenNovaInspecao] = useState(false);
 
   // 👇 usado no refreshOsList pra saber se acompanha o filtro automaticamente
   const isTecnico = userRole === "TECNICO";
@@ -304,8 +308,10 @@ const tecnicoAtual = selectedOS?.id_tecnico
             <MachineDetailsActions
               machineId={machine.id}
               papel={userRole} // 👈 AQUI PASSA O PAPEL DO USUÁRIO
+              inspecaoAtivo={machine.inspecao_ativo}
               onCreateOS={() => setOpenCreateOS(true)} // 👈 AQUI ABRE O MODAL
               onViewOS={() => setSelectedOS(osList[0] ?? null)}
+              onNovaInspecao={() => setOpenNovaInspecao(true)}
             />
           )}
         </div>
@@ -403,6 +409,18 @@ const tecnicoAtual = selectedOS?.id_tecnico
         machineId={machineId}
         onSave={handleCreateOS}
       />
+
+      {/* 👇 MODAL NOVA INSPEÇÃO */}
+      {machine && (
+        <NovaInspecaoModal
+          open={openNovaInspecao}
+          onClose={() => setOpenNovaInspecao(false)}
+          machineId={machine.id}
+          machineName={machine.nome}
+          inspecaoAtivo={machine.inspecao_ativo}
+          inspecaoModeloId={machine.inspecao_modelo_id}
+        />
+      )}
     </div>
   );
 }

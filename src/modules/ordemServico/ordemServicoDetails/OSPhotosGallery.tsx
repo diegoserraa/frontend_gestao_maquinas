@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import type { Anexo } from "@/modules/attachment/attachmentTypes";
 import { getOSAttachments, baixarAnexo } from "@/modules/attachment/attachmentService";
 
@@ -196,9 +197,12 @@ export function OSPhotosGallery({ osId }: Props) {
 
   const anexosAbertura = anexos.filter((a) => a.origem === "OS_ABERTURA");
   const anexosFechamento = anexos.filter((a) => a.origem === "OS_FECHAMENTO");
+  // quando a O.S. nasceu de um item reprovado na Inspeção, essa é a mesma
+  // foto que o técnico anexou lá no checklist — só aparece quando existe
+  const anexosInspecao = anexos.filter((a) => a.origem === "INSPECAO_RESPOSTA");
 
-  // navegação do modal considera as duas seções juntas, na ordem: abertura -> fechamento
-  const previewable = [...anexosAbertura, ...anexosFechamento].filter((a) => anexoType(a) !== "other");
+  // navegação do modal considera todas as seções juntas, na ordem: inspeção (evidência) -> abertura -> fechamento
+  const previewable = [...anexosInspecao, ...anexosAbertura, ...anexosFechamento].filter((a) => anexoType(a) !== "other");
   const current = previewIndex !== null ? previewable[previewIndex] : null;
 
   function openPreview(anexo: Anexo) {
@@ -294,7 +298,10 @@ export function OSPhotosGallery({ osId }: Props) {
       )}
 
       {!loading && !error && anexos.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-4">
+        <div className={cn("grid grid-cols-1 gap-6 lg:gap-4", anexosInspecao.length > 0 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+          {anexosInspecao.length > 0 && (
+            <PhotoSection titulo="Evidência da inspeção" anexos={anexosInspecao} onOpen={openPreview} />
+          )}
           <PhotoSection titulo="Fotos da abertura" anexos={anexosAbertura} onOpen={openPreview} />
           <PhotoSection titulo="Fotos da execução/fechamento" anexos={anexosFechamento} onOpen={openPreview} />
         </div>

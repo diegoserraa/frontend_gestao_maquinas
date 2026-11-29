@@ -33,6 +33,11 @@ const MonitoringAdicionarMaquinas = lazy(() => import("@/pages/Monitoring/Adicio
 const Empresas = lazy(() => import("@/pages/Empresas"));
 const ContatosSite = lazy(() => import("@/pages/ContatosSite"));
 const Vitrine = lazy(() => import("@/pages/Vitrine"));
+const InspecaoLayout = lazy(() => import("@/pages/Inspecao/InspecaoLayout"));
+const InspecaoHistorico = lazy(() => import("@/pages/Inspecao"));
+const InspecaoModelos = lazy(() => import("@/pages/Inspecao/Modelos"));
+const InspecaoMaquinas = lazy(() => import("@/pages/Inspecao/Maquinas"));
+const InspecaoRelatorio = lazy(() => import("@/pages/Inspecao/Relatorio"));
 
 /** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
  * mesmo <Suspense> em cada uma das entradas abaixo. */
@@ -123,6 +128,43 @@ export const router = createBrowserRouter([
             element: (
               <RotaComPermissao permissao="monitoramento.configurar_limites">
                 {comCarregamento(<MonitoringAdicionarMaquinas />)}
+              </RotaComPermissao>
+            ),
+          },
+        ],
+      },
+
+
+      {
+        path: "inspecao",
+        element: (
+          <RotaComPermissao permissao="inspecao.ver">
+            {comCarregamento(<InspecaoLayout />)}
+          </RotaComPermissao>
+        ),
+        children: [
+          { index: true, element: comCarregamento(<InspecaoHistorico />) },
+          {
+            path: "modelos",
+            element: (
+              <RotaComPermissao permissao="inspecao.configurar_modelos">
+                {comCarregamento(<InspecaoModelos />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "maquinas",
+            element: (
+              <RotaComPermissao permissao="inspecao.configurar_modelos">
+                {comCarregamento(<InspecaoMaquinas />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "relatorio",
+            element: (
+              <RotaComPermissao permissao="relatorios.ver">
+                {comCarregamento(<InspecaoRelatorio />)}
               </RotaComPermissao>
             ),
           },

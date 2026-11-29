@@ -24,6 +24,10 @@ export type Machine = {
 
   setor_id: number;
   imagem_url: string | null;
+
+  // módulo "Inspeção" independente — ver pages/Inspecao
+  inspecao_ativo?: boolean;
+  inspecao_modelo_id?: number | null;
 };
 
 // =========================

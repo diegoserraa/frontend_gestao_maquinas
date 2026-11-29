@@ -65,6 +65,25 @@ export async function toggleMonitoramento(id: number, ativo: boolean): Promise<M
   }
 }
 
+/** Ativa/desativa a máquina no módulo de Inspeção + escolhe o modelo de
+ * checklist e a periodicidade opcional (reaviso automático). */
+export async function toggleInspecao(
+  id: number,
+  ativo: boolean,
+  modeloId?: number,
+  intervaloDias?: number
+): Promise<Machine> {
+  try {
+    return await apiPatch<Machine>(`/maquinas/${id}/inspecao`, {
+      ativo,
+      modelo_id: modeloId,
+      intervalo_dias: intervaloDias,
+    });
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atualizar inspeção da máquina");
+  }
+}
+
 /** "Vincular máquina do cliente" — cadastro enxuto pra quem gerencia o
  * próprio parque em outro sistema e só quer plugar o sensor aqui. Já nasce
  * com o monitoramento ativado (é pra isso que ela existe). */

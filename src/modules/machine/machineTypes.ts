@@ -26,6 +26,11 @@ export type Machine = {
   // módulo "Monitoramento" independente: só aparece no dashboard quem foi
   // ativado manualmente aqui (ver pages/Monitoring/AdicionarMaquinas.tsx)
   monitoramento_ativo?: boolean;
+  // módulo "Inspeção" independente, mesmo princípio do monitoramento_ativo
+  inspecao_ativo?: boolean;
+  inspecao_modelo_id?: number | null;
+  inspecao_intervalo_dias?: number | null;
+  proxima_inspecao_em?: string | null;
   // preenchido só quando veio de "Vincular máquina do cliente" — cadastro
   // enxuto pra quem gerencia o próprio parque em outro sistema
   referencia_externa?: string | null;

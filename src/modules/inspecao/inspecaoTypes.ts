@@ -1,0 +1,65 @@
+export type RespostaInspecao = "ok" | "nao_ok" | "nao_se_aplica";
+
+export type InspecaoModeloItem = {
+  id?: number;
+  ordem: number;
+  pergunta: string;
+  /** Exige foto quando ESSE item for respondido NÃO OK. */
+  foto_obrigatoria: boolean;
+};
+
+export type InspecaoModelo = {
+  id: number;
+  nome: string;
+  ativo: boolean;
+  /** Abre O.S. CORRETIVA automaticamente pra qualquer item desse checklist
+   * respondido NÃO OK (política por modelo, não por pergunta). */
+  abrir_os_automatico: boolean;
+  itens: InspecaoModeloItem[];
+};
+
+export type NovoInspecaoModelo = {
+  nome: string;
+  ativo?: boolean;
+  abrir_os_automatico?: boolean;
+  itens: { ordem: number; pergunta: string; foto_obrigatoria?: boolean }[];
+};
+
+export type InspecaoResposta = {
+  id: number;
+  inspecao_id: number;
+  pergunta: string;
+  resposta: RespostaInspecao;
+  observacao: string | null;
+  ordem_servico_id: number | null;
+  /** status atual da O.S. vinculada (ABERTA/ATRIBUIDA/EM_ANDAMENTO/PAUSADA/FINALIZADA/CANCELADA) */
+  os_status?: string | null;
+  /** foto(s) anexada(s) a esse item (normalmente 0 ou 1) */
+  anexos?: { id: number; nome_arquivo: string; url_arquivo: string }[];
+};
+
+export type Inspecao = {
+  id: number;
+  maquina_id: number;
+  maquina_nome: string;
+  modelo_id: number | null;
+  modelo_nome: string;
+  tecnico_id: number;
+  criado_em: string;
+  total_reprovados?: number;
+  respostas?: InspecaoResposta[];
+};
+
+export type NovaInspecaoResposta = {
+  pergunta: string;
+  resposta: RespostaInspecao;
+  observacao?: string;
+  /** só usado localmente no formulário, nunca enviado ao backend */
+  foto?: File;
+};
+
+export type NovaInspecao = {
+  maquina_id: number;
+  modelo_id: number;
+  respostas: { pergunta: string; resposta: RespostaInspecao; observacao?: string }[];
+};

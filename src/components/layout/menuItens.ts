@@ -1,6 +1,7 @@
 import {
   Activity,
   Building2,
+  ClipboardCheck,
   Cpu,
   Factory,
   FileBarChart,
@@ -27,6 +28,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard },
   { label: "Máquinas", path: "/machines", icon: Cpu, qualquer: ["maquinas.ver"] },
   { label: "Monitoramento", path: "/monitoring", icon: Activity, qualquer: ["monitoramento.ver"] },
+  { label: "Inspeção", path: "/inspecao", icon: ClipboardCheck, qualquer: ["inspecao.ver"] },
   { label: "Setores", path: "/sector", icon: Building2, qualquer: ["setores.ver"] },
   { label: "Parceiros", path: "/partner", icon: Handshake, qualquer: ["parceiros.ver"] },
   { label: "Usuários", path: "/user", icon: Users, qualquer: ["usuarios.ver"] },
