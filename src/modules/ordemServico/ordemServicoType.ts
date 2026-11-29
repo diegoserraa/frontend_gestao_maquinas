@@ -59,4 +59,8 @@ export interface OrdemServico {
   // "máquina parada" (v1 enxuto) — respondido só na abertura, ver OrdemServicoForm
   maquina_parada?: boolean;
   motivo_parada?: string | null;
+
+  // true quando essa O.S. nasceu de um item reprovado na Inspeção — exige
+  // foto de fechamento antes de deixar finalizar (ver FinalizarOrdemServico)
+  veio_de_inspecao?: boolean;
 }

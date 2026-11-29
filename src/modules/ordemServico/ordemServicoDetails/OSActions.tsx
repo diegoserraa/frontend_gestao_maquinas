@@ -353,6 +353,7 @@ async function handleConfirmarCancelamento(motivo: string) {
         onClose={() => setOpenFinalizar(false)}
         osId={os.id}
         isExterno={isExterno}
+        veioDeInspecao={os.veio_de_inspecao === true}
         onConfirm={handleFinalizar}
       />
 

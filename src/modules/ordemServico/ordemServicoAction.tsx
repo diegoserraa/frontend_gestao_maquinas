@@ -355,6 +355,7 @@ export function OrdemServicoActions({
     }}
     osId={osSelecionada.id}
     isExterno={osSelecionada.execucao_externa === true}
+    veioDeInspecao={osSelecionada.veio_de_inspecao === true}
     onConfirm={handleFinalizar}
   />
 )}
@@ -529,6 +530,7 @@ export function OrdemServicoActions({
     }}
     osId={osSelecionada.id}
     isExterno={osSelecionada.execucao_externa === true}
+    veioDeInspecao={osSelecionada.veio_de_inspecao === true}
     onConfirm={handleFinalizar}
   />
 )}

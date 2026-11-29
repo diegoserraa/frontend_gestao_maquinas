@@ -73,6 +73,10 @@ export interface OrdemServico {
   //    de execução externa) ──────────────────────────────────
   id_parceiro?: number | null;
   valor_parceiro?: number | null;
+
+  // true quando essa O.S. nasceu de um item reprovado na Inspeção — exige
+  // foto de fechamento antes de deixar finalizar (ver FinalizarOrdemServico)
+  veio_de_inspecao?: boolean;
 }
 
 export type OrdemServicoFormData = {
