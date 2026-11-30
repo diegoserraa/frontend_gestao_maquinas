@@ -66,7 +66,7 @@ export default function TrocarSenha() {
 
       <div className="w-full max-w-sm relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <LogoNome className="text-3xl tracking-tight" />
+          <LogoNome className="text-4xl" />
           <p className="text-sm text-slate-400 mt-1">Gestão de manutenção industrial</p>
         </div>
 

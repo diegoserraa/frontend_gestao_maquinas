@@ -1,9 +1,19 @@
 import { MYMAQ } from "./mymaqPaths";
+import wordmarkClaro from "@/assets/brand/mymaq-wordmark.png";
+import wordmarkEscuro from "@/assets/brand/mymaq-wordmark-escuro.png";
 
 /**
- * Marca oficial MyMaq360 — mesma geometria usada no site institucional
- * (site-zdm). Ícone (anel 360° + ponto do sensor) e nome escrito, para
- * nunca desalinhar entre o produto e o site.
+ * Marca oficial MyMaq360.
+ *
+ * O nome escrito (LogoNome) usa a arte oficial em PNG, não um SVG
+ * reconstruído: o "0" de 360 tem um anel + ponto azul minúsculos demais
+ * pra sobreviver ao anti-aliasing em qualquer tamanho de texto comum do
+ * app (vira uma bolha verde sólida) — a imagem já vem anti-aliased
+ * corretamente pelo material oficial da marca.
+ *
+ * O ícone isolado (LogoIcone, mesma geometria de public/favicon.svg e
+ * public/pwa-*.png) continua vetor — aqui não há esse problema de escala,
+ * e fica reservado para o ícone do app, nunca combinado com o nome.
  */
 
 type Props = {
@@ -23,31 +33,27 @@ export function LogoIcone({ size = 32, className }: Props) {
   );
 }
 
-/** Só o nome escrito ("My" + "Maq360", com o "360" em verde), sem o ícone. */
-export function LogoNome({ className, cor = "#0f172a" }: { className?: string; cor?: string }) {
+/** Só o nome escrito ("MyMaq360"), sem o ícone. */
+export function LogoNome({
+  className,
+  escuro = false,
+}: {
+  className?: string;
+  escuro?: boolean;
+}) {
   return (
-    <svg
-      height="1em"
-      viewBox={`0 0 ${MYMAQ.wordWidth + 4} 100`}
-      aria-label="MyMaq360"
-      role="img"
+    <img
+      src={escuro ? wordmarkEscuro : wordmarkClaro}
+      alt="MyMaq360"
       className={className}
-      style={{ display: "inline-block", verticalAlign: "middle" }}
-    >
-      <g transform="translate(0 7.2)">
-        <path d={MYMAQ.my} fill={cor} />
-        <path d={MYMAQ.n360} fill="#10A37F" />
-        <path d={MYMAQ.dot360} fill="#2563EB" />
-      </g>
-    </svg>
+      style={{ height: "1em", width: "auto", display: "inline-block", verticalAlign: "middle" }}
+    />
   );
 }
 
-/**
- * Marca no dia a dia do produto (cabeçalho, login, impressão etc.) — só o
+/** Marca no dia a dia do produto (cabeçalho, login, impressão etc.) — só o
  * nome escrito, igual à logo oficial. O ícone isolado (LogoIcone) fica
- * reservado para o ícone do app (favicon/PWA), nunca combinado com o nome.
- */
+ * reservado para o ícone do app (favicon/PWA), nunca combinado com o nome. */
 export function Logo({
   className,
   textoClassName,
@@ -55,7 +61,7 @@ export function Logo({
 }: { className?: string; textoClassName?: string; escuro?: boolean }) {
   return (
     <span className={className}>
-      <LogoNome className={textoClassName} cor={escuro ? "#ffffff" : "#0f172a"} />
+      <LogoNome className={textoClassName} escuro={escuro} />
     </span>
   );
 }

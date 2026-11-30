@@ -35,7 +35,7 @@ export function ErrorFallback({ mensagem }: Props) {
 
       <div className="w-full max-w-sm relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <LogoNome className="text-3xl tracking-tight" />
+          <LogoNome className="text-4xl" />
         </div>
 
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
