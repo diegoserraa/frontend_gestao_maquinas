@@ -37,6 +37,7 @@ export function LogoNome({ className, cor = "#0f172a" }: { className?: string; c
       <g transform="translate(0 7.2)">
         <path d={MYMAQ.my} fill={cor} />
         <path d={MYMAQ.n360} fill="#10A37F" />
+        <path d={MYMAQ.dot360} fill="#2563EB" />
       </g>
     </svg>
   );
