@@ -63,3 +63,11 @@ export type NovaInspecao = {
   modelo_id: number;
   respostas: { pergunta: string; resposta: RespostaInspecao; observacao?: string }[];
 };
+
+/** Consultado antes de abrir "Nova inspeção". pendencia != null BLOQUEIA
+ * (item reprovado anterior ainda sem O.S. resolvida); ja_feita_no_mes_em só
+ * avisa, nunca bloqueia. */
+export type StatusNovaInspecao = {
+  pendencia: { resposta_id: number; pergunta: string; ordem_servico_id: number; os_status: string } | null;
+  ja_feita_no_mes_em: string | null;
+};

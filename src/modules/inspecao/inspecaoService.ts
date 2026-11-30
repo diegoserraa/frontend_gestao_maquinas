@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/apiClient";
-import type { Inspecao, InspecaoModelo, NovaInspecao, NovoInspecaoModelo } from "./inspecaoTypes";
+import type { Inspecao, InspecaoModelo, NovaInspecao, NovoInspecaoModelo, StatusNovaInspecao } from "./inspecaoTypes";
 
 export async function getModelos(): Promise<InspecaoModelo[]> {
   try {
@@ -75,5 +75,16 @@ export async function abrirOsDaResposta(respostaId: number): Promise<{ resposta_
     return await apiPost(`/inspecao/respostas/${respostaId}/abrir-os`);
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao abrir O.S.");
+  }
+}
+
+/** Consultado antes de abrir o formulário de nova inspeção: se tiver
+ * pendência (item reprovado com O.S. ainda aberta), bloqueia; se já foi
+ * feita uma inspeção sem reprovados esse mês, só avisa. */
+export async function getStatusNovaInspecao(maquinaId: number): Promise<StatusNovaInspecao> {
+  try {
+    return await apiGet<StatusNovaInspecao>(`/inspecao/maquina/${maquinaId}/status`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao consultar status da inspeção");
   }
 }

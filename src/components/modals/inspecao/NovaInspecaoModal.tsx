@@ -4,7 +4,7 @@ import { Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Loader2, Minu
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getModeloById, createInspecao } from "@/modules/inspecao/inspecaoService";
+import { getModeloById, createInspecao, getStatusNovaInspecao } from "@/modules/inspecao/inspecaoService";
 import { uploadInspecaoRespostaAttachment } from "@/modules/attachment/attachmentService";
 import { normalizeAndCompressImage } from "@/lib/imageCompression";
 import type { InspecaoModelo, RespostaInspecao } from "@/modules/inspecao/inspecaoTypes";
@@ -216,6 +216,7 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
   const [passo, setPasso] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState<{ fotosComFalha: number; osAbertas: number } | null>(null);
 
@@ -237,6 +238,7 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
     setPasso(0);
     setEnviado(null);
     setErro(null);
+    setAviso(null);
     setModelo(null);
     setDrafts([]);
 
@@ -256,6 +258,20 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
     setCarregando(true);
     (async () => {
       try {
+        // pendência (item reprovado com O.S. ainda aberta) bloqueia de vez —
+        // nem chega a carregar o checklist; "já feita esse mês" só avisa
+        const status = await getStatusNovaInspecao(machineId);
+        if (status.pendencia) {
+          setErro(
+            `Essa máquina tem um item reprovado ainda não corrigido — "${status.pendencia.pergunta}" (O.S. #${status.pendencia.ordem_servico_id}, ${status.pendencia.os_status}). Resolva essa O.S. antes de inspecionar de novo.`
+          );
+          return;
+        }
+        if (status.ja_feita_no_mes_em) {
+          const data = new Date(status.ja_feita_no_mes_em).toLocaleDateString("pt-BR");
+          setAviso(`Essa máquina já teve uma inspeção sem pendências este mês (${data}). Você pode continuar mesmo assim.`);
+        }
+
         const m = await getModeloById(inspecaoModeloId);
         setModelo(m);
         setDrafts(m.itens.map(() => ({ resposta: null, observacao: "", foto: null })));
@@ -265,7 +281,7 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
         setCarregando(false);
       }
     })();
-  }, [open, inspecaoAtivo, inspecaoModeloId]);
+  }, [open, machineId, inspecaoAtivo, inspecaoModeloId]);
 
   const total = modelo?.itens.length ?? 0;
   const ultimoPasso = passo === total - 1;
@@ -349,14 +365,19 @@ export function NovaInspecaoModal({ open, onClose, machineId, machineName, inspe
   ) : (
     modelo &&
     drafts[passo] && (
-      <ItemChecklist
-        key={modelo.itens[passo].id ?? passo}
-        numero={passo + 1}
-        pergunta={modelo.itens[passo].pergunta}
-        draft={drafts[passo]}
-        fotoObrigatoria={fotoObrigatoriaPasso}
-        onChange={(d) => setDrafts((prev) => prev.map((x, idx) => (idx === passo ? d : x)))}
-      />
+      <div className="space-y-3">
+        {aviso && passo === 0 && (
+          <p className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-700">{aviso}</p>
+        )}
+        <ItemChecklist
+          key={modelo.itens[passo].id ?? passo}
+          numero={passo + 1}
+          pergunta={modelo.itens[passo].pergunta}
+          draft={drafts[passo]}
+          fotoObrigatoria={fotoObrigatoriaPasso}
+          onChange={(d) => setDrafts((prev) => prev.map((x, idx) => (idx === passo ? d : x)))}
+        />
+      </div>
     )
   );
 
