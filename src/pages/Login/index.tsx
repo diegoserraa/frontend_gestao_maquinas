@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { login } from "@/modules/login/loginService";
 import { AVISO_DE_LOGIN, saveAuth } from "@/modules/login/loginStorage";
 import { consumirDestino } from "@/modules/login/destino";
-import { LogoIcone, LogoNome } from "@/components/brand/Logo";
+import { LogoNome } from "@/components/brand/Logo";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -63,8 +63,7 @@ export default function Login() {
 
         {/* LOGO */}
         <div className="flex flex-col items-center mb-8">
-          <LogoIcone size={76} className="mb-4 drop-shadow-sm" />
-          <LogoNome className="text-3xl tracking-tight" />
+          <LogoNome className="text-4xl tracking-tight" />
           <p className="text-sm text-slate-400 mt-2">
             Gestão de manutenção industrial
           </p>

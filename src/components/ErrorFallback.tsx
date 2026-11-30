@@ -1,6 +1,6 @@
 import { RefreshCcw, Home, AlertTriangle } from "lucide-react";
 
-import { LogoIcone, LogoNome } from "@/components/brand/Logo";
+import { LogoNome } from "@/components/brand/Logo";
 
 type Props = {
   mensagem?: string;
@@ -35,8 +35,7 @@ export function ErrorFallback({ mensagem }: Props) {
 
       <div className="w-full max-w-sm relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <LogoIcone size={56} className="mb-3" />
-          <LogoNome className="text-2xl tracking-tight" />
+          <LogoNome className="text-3xl tracking-tight" />
         </div>
 
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">

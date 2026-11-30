@@ -40,7 +40,7 @@ export default function Sidebar({
               : "justify-between px-3"
           )}
         >
-          {!isCollapsed && <Logo size={30} textoClassName="text-base" />}
+          {!isCollapsed && <Logo textoClassName="text-base" />}
 
           <button
             type="button"

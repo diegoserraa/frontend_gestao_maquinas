@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { LogoIcone, LogoNome } from "@/components/brand/Logo";
+import { LogoNome } from "@/components/brand/Logo";
 import { notify } from "@/lib/notify";
 import { CampoSenha, RegrasDaSenha } from "@/modules/conta/CampoSenha";
 import { trocarSenha } from "@/modules/conta/contaService";
@@ -66,8 +66,7 @@ export default function TrocarSenha() {
 
       <div className="w-full max-w-sm relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <LogoIcone size={56} className="mb-3" />
-          <LogoNome className="text-2xl tracking-tight" />
+          <LogoNome className="text-3xl tracking-tight" />
           <p className="text-sm text-slate-400 mt-1">Gestão de manutenção industrial</p>
         </div>
 

@@ -42,16 +42,18 @@ export function LogoNome({ className, cor = "#0f172a" }: { className?: string; c
   );
 }
 
-/** Símbolo + nome juntos — o principal, usado no cabeçalho e na tela de login. */
+/**
+ * Marca no dia a dia do produto (cabeçalho, login, impressão etc.) — só o
+ * nome escrito, igual à logo oficial. O ícone isolado (LogoIcone) fica
+ * reservado para o ícone do app (favicon/PWA), nunca combinado com o nome.
+ */
 export function Logo({
-  size = 32,
   className,
   textoClassName,
   escuro = false,
-}: Props & { textoClassName?: string; escuro?: boolean }) {
+}: { className?: string; textoClassName?: string; escuro?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className ?? ""}`}>
-      <LogoIcone size={size} />
+    <span className={className}>
       <LogoNome className={textoClassName} cor={escuro ? "#ffffff" : "#0f172a"} />
     </span>
   );

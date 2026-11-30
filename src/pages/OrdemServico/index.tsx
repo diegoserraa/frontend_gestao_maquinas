@@ -9,7 +9,7 @@ import {
   getMachineById,
   listarTecnicos,
 } from "@/modules/ordemServico/ordemServicoService";
-import { LogoIcone, LogoNome } from "@/components/brand/Logo";
+import { LogoNome } from "@/components/brand/Logo";
 
 import { getUser } from "@/modules/login/loginStorage";
 import type { UserRole } from "@/modules/login/loginType";
@@ -237,8 +237,7 @@ export default function OrdemServicoDetails() {
     */}
     <div className="hidden print:flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
       <div className="flex items-center gap-2">
-        <LogoIcone size={26} />
-        <LogoNome className="text-sm" />
+        <LogoNome className="text-base" />
       </div>
       <p className="text-xs text-slate-500">
         Impresso em {formatDateTime(new Date().toISOString())}
