@@ -63,7 +63,7 @@ export default function Login() {
 
         {/* LOGO */}
         <div className="flex flex-col items-center mb-8">
-          <LogoNome className="text-5xl" />
+          <LogoNome className="text-4xl" />
           <p className="text-sm text-slate-400 mt-2">
             Gestão de manutenção industrial
           </p>
