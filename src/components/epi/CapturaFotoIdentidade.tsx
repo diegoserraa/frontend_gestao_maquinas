@@ -34,7 +34,12 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
     setCarregando(true);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: modo } }, audio: false });
+      // pede uma resolução menor já na câmera (preview mais leve pra decodificar
+      // e, principalmente, menos dado pra comprimir/enviar depois)
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: modo }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -67,9 +72,19 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
   function capturar() {
     const video = videoRef.current;
     if (!video) return;
+
+    // alguns celulares ignoram o "ideal" pedido na câmera e entregam o frame
+    // em resolução nativa (às vezes 4K+) — redimensiona aqui de novo, na
+    // marra, pra garantir um arquivo leve de enviar (é só uma foto de
+    // conferência visual, não precisa de resolução alta)
+    const MAX_DIMENSAO = 1280;
+    const escala = Math.min(1, MAX_DIMENSAO / Math.max(video.videoWidth, video.videoHeight));
+    const largura = Math.max(1, Math.round(video.videoWidth * escala));
+    const altura = Math.max(1, Math.round(video.videoHeight * escala));
+
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = largura;
+    canvas.height = altura;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     if (facingMode === "user") {
@@ -77,8 +92,8 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    ctx.drawImage(video, 0, 0, largura, altura);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
     setCapturada(dataUrl);
     onMudar?.(true);
     pararCamera();
