@@ -1,25 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, ChevronRight, Download, HardHat, Loader2, Pencil, Plus, Printer, Search, Upload, User, Users } from "lucide-react";
+import { Camera, ChevronRight, HardHat, Loader2, Pencil, Plus, Search, Upload, User, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
-import { baixarArquivo } from "@/lib/baixarArquivo";
 import { normalizeAndCompressImage } from "@/lib/imageCompression";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import {
   alternarStatusColaborador,
   atualizarFotoColaborador,
   createColaborador,
-  gerarCrachas,
   getColaboradores,
   updateColaborador,
 } from "@/modules/epi/epiService";
-import { gerarImagemCrachaIndividual, gerarPdfCrachas, nomeDoArquivoCracha } from "@/modules/epi/colaboradorCrachaPdf";
 import { EntregaEpiModal } from "@/components/modals/epi/EntregaEpiModal";
 import { ImportarColaboradoresModal } from "@/components/modals/epi/ImportarColaboradoresModal";
 import { FilaDeFotosModal } from "@/components/modals/epi/FilaDeFotosModal";
@@ -37,8 +33,6 @@ function Avatar({ fotoUrl, nome, className }: { fotoUrl: string | null; nome: st
 function cnAvatar(extra?: string) {
   return `size-10 shrink-0 rounded-full border border-slate-200 object-cover ${extra ?? ""}`;
 }
-
-const TODOS = "__todos__";
 
 function ColaboradorModal({
   colaborador,
@@ -195,89 +189,6 @@ function ColaboradorModal({
   );
 }
 
-function CrachasModal({ open, onClose, colaboradores }: { open: boolean; onClose: () => void; colaboradores: Colaborador[] }) {
-  const setores = useMemo(() => [...new Set(colaboradores.map((c) => c.setor).filter(Boolean))] as string[], [colaboradores]);
-  const [setor, setSetor] = useState("");
-  const [gerando, setGerando] = useState(false);
-
-  useEffect(() => {
-    if (open) setSetor("");
-  }, [open]);
-
-  const quantidade = setor ? colaboradores.filter((c) => c.setor === setor).length : colaboradores.length;
-
-  async function gerar() {
-    setGerando(true);
-    try {
-      const dados = await gerarCrachas(setor ? { setor } : {});
-      if (dados.itens.length === 0) {
-        notify.error("Nenhum colaborador para gerar crachá");
-        return;
-      }
-      const pdf = await gerarPdfCrachas(dados);
-      baixarArquivo(pdf, nomeDoArquivoCracha(dados.itens, setor || null));
-      notify.success(`${dados.itens.length} crachá(s) gerado(s)`);
-      onClose();
-    } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Erro ao gerar crachás");
-    } finally {
-      setGerando(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && !gerando && onClose()}>
-      <DialogContent className="w-[95vw] gap-0 overflow-hidden rounded-2xl p-0 sm:w-full sm:max-w-sm">
-        <DialogHeader className="border-b bg-gradient-to-b from-slate-50/80 to-white px-4 pb-4 pt-5 text-left sm:px-6 sm:pt-6">
-          <div className="flex items-center gap-3 pr-8">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm">
-              <Printer size={20} />
-            </span>
-            <div className="min-w-0">
-              <DialogTitle className="text-left text-lg font-semibold">Gerar crachás</DialogTitle>
-              <DialogDescription className="text-left text-xs text-slate-500">PDF com QR Code pra imprimir e colar.</DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="space-y-4 border-t bg-slate-50/60 px-4 py-5 sm:px-6">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium uppercase tracking-wide text-slate-600">Quais colaboradores</label>
-            <Select value={setor || TODOS} onValueChange={(v) => setSetor(v === TODOS ? "" : v)} disabled={gerando}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={TODOS}>Todos os colaboradores</SelectItem>
-                {setores.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    Setor: {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-slate-900">
-              {quantidade} <span className="text-sm font-normal text-slate-500">{quantidade === 1 ? "crachá" : "crachás"}</span>
-            </p>
-          </div>
-        </div>
-
-        <DialogFooter className="flex flex-col-reverse gap-2 border-t bg-white px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
-          <Button type="button" variant="outline" onClick={onClose} disabled={gerando} className="h-10 w-full sm:h-9 sm:w-auto">
-            Cancelar
-          </Button>
-          <Button type="button" onClick={gerar} disabled={gerando || quantidade === 0} className="h-10 w-full gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white sm:h-9 sm:w-auto">
-            {gerando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            Gerar PDF
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function Colaboradores() {
   const navigate = useNavigate();
   const { pode } = usePermissoes();
@@ -288,7 +199,6 @@ export default function Colaboradores() {
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState<Colaborador | "novo" | null>(null);
-  const [crachasAberto, setCrachasAberto] = useState(false);
   const [importarAberto, setImportarAberto] = useState(false);
   const [filaFotosAberta, setFilaFotosAberta] = useState(false);
   const [entregaPara, setEntregaPara] = useState<Colaborador | null>(null);
@@ -327,33 +237,12 @@ export default function Colaboradores() {
     }
   }
 
-  /** Imagem única (não o PDF em lote) — pensada pra salvar na galeria do
-   * próprio celular do colaborador, não só pra imprimir. */
-  async function baixarCrachaIndividual(c: Colaborador) {
-    try {
-      const dados = await gerarCrachas({ ids: [c.id] });
-      const item = dados.itens[0];
-      if (!item) return notify.error("Ative o colaborador antes de gerar o crachá");
-      const png = await gerarImagemCrachaIndividual(item);
-      baixarArquivo(png, `cracha-${c.nome.toLowerCase().replace(/\s+/g, "-")}.png`);
-    } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Erro ao gerar crachá");
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">Cadastro leve, sem precisar criar login no sistema.</p>
         {podeEditar && (
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={() => setCrachasAberto(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:border-slate-300"
-            >
-              <Printer size={14} /> Gerar crachás
-            </button>
             <button
               type="button"
               onClick={() => setImportarAberto(true)}
@@ -435,14 +324,6 @@ export default function Colaboradores() {
                 )}
                 {podeEditar && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => baixarCrachaIndividual(c)}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
-                      title="Baixar crachá digital (pra salvar no celular)"
-                    >
-                      <Download size={14} />
-                    </button>
                     <button type="button" onClick={() => setEditando(c)} className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-600" title="Editar">
                       <Pencil size={14} />
                     </button>
@@ -456,7 +337,6 @@ export default function Colaboradores() {
       )}
 
       <ColaboradorModal colaborador={editando} onClose={() => setEditando(null)} onSalvo={carregar} />
-      <CrachasModal open={crachasAberto} onClose={() => setCrachasAberto(false)} colaboradores={colaboradores} />
       <ImportarColaboradoresModal
         open={importarAberto}
         onClose={() => setImportarAberto(false)}

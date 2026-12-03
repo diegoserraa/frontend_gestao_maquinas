@@ -2,7 +2,6 @@ import { apiGet, apiPatch, apiPost, apiPut, apiUpload } from "@/lib/apiClient";
 import type {
   Colaborador,
   ColaboradorImportacaoItem,
-  CrachasResposta,
   EpiEntrega,
   EpiTipo,
   NovaEpiEntrega,
@@ -68,18 +67,6 @@ export async function atualizarFotoColaborador(id: number, file: File): Promise<
     return await apiUpload<Colaborador>(`/epi/colaboradores/${id}/foto`, formData, "PATCH");
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao atualizar foto do colaborador");
-  }
-}
-
-export async function gerarCrachas(filtro: { ids?: number[]; setor?: string } = {}): Promise<CrachasResposta> {
-  const consulta = new URLSearchParams();
-  if (filtro.ids?.length) consulta.set("ids", filtro.ids.join(","));
-  if (filtro.setor) consulta.set("setor", filtro.setor);
-  const texto = consulta.toString();
-  try {
-    return await apiGet<CrachasResposta>(`/epi/colaboradores/crachas${texto ? `?${texto}` : ""}`);
-  } catch (e) {
-    throw new Error(e instanceof Error ? e.message : "Erro ao gerar crachás");
   }
 }
 

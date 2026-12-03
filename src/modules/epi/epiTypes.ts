@@ -101,21 +101,3 @@ export type NovaEpiEntrega = {
   foto_identidade: string;
   itens: ItemNovaEntrega[];
 };
-
-export type EpiCracha = {
-  id: number;
-  nome: string;
-  matricula: string | null;
-  cargo: string | null;
-  setor: string | null;
-  foto_url: string | null;
-  url: string;
-  /** imagem PNG em data URL */
-  qr: string;
-};
-
-export type CrachasResposta = {
-  base_url: string;
-  endereco_de_teste: boolean;
-  itens: EpiCracha[];
-};

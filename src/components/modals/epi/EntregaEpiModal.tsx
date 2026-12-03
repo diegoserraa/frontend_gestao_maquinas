@@ -8,7 +8,6 @@ import {
   Loader2,
   Minus,
   Plus,
-  QrCode,
   RotateCcw,
   Search,
   User,
@@ -18,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import PwaScanner from "@/components/pwa/PwaScanner";
 import { AssinaturaCanvas, type AssinaturaCanvasHandle } from "@/components/epi/AssinaturaCanvas";
 import { CapturaFotoIdentidade, type CapturaFotoIdentidadeHandle } from "@/components/epi/CapturaFotoIdentidade";
 import { normalizeAndCompressImage } from "@/lib/imageCompression";
@@ -53,13 +51,6 @@ type Props = {
   onRegistrada?: (entrega: EpiEntrega) => void;
 };
 
-/** Extrai o id do colaborador de uma URL de crachá (.../epi/colaboradores/123)
- * ou de um texto puro com só o número. */
-function extrairColaboradorId(valorEscaneado: string): number | null {
-  const match = valorEscaneado.match(/(\d+)\s*$/);
-  return match ? Number(match[1]) : null;
-}
-
 export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRegistrada }: Props) {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -72,7 +63,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
   const [colaboradores, setColaboradores] = useState<Colaborador[]>([]);
   const [tipos, setTipos] = useState<EpiTipo[]>([]);
   const [busca, setBusca] = useState("");
-  const [scannerAberto, setScannerAberto] = useState(false);
 
   const [colaborador, setColaborador] = useState<Colaborador | null>(null);
   const [ultimaEntrega, setUltimaEntrega] = useState<EpiEntrega | null>(null);
@@ -100,7 +90,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
     setEnviado(null);
     setEnviando(false);
     setBusca("");
-    setScannerAberto(false);
     setSelecoes({});
     setTreinamentoRealizado(false);
     setFoto(null);
@@ -140,17 +129,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
     } catch {
       // sem última entrega não bloqueia nada, só não mostra o atalho
     }
-  }
-
-  function handleScan(valor: string) {
-    setScannerAberto(false);
-    const id = extrairColaboradorId(valor);
-    const encontrado = id ? colaboradores.find((c) => c.id === id) : undefined;
-    if (!encontrado) {
-      notify.error("QR Code não corresponde a um colaborador cadastrado");
-      return;
-    }
-    void selecionarColaborador(encontrado);
   }
 
   function repetirUltima() {
@@ -256,7 +234,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
     setFotoIdentidadeVazia(true);
     setEnviado(null);
     setPasso(0);
-    setScannerAberto(true);
   }
 
   const colaboradoresFiltrados = colaboradores.filter((c) => {
@@ -295,14 +272,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
     </div>
   ) : passo === 0 ? (
     <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() => setScannerAberto(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-200"
-      >
-        <QrCode size={17} /> Escanear crachá
-      </button>
-
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
@@ -577,10 +546,6 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
     );
 
   const tituloDaEtapa = ["Quem recebe", "O que entregar", "Assinatura", "Pronto"][passo];
-
-  if (scannerAberto) {
-    return <PwaScanner titulo="Escanear colaborador" subtitulo="Aponte pro QR do crachá" onScan={handleScan} onClose={() => setScannerAberto(false)} />;
-  }
 
   if (isMobile) {
     return (
