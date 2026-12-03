@@ -38,6 +38,11 @@ const InspecaoHistorico = lazy(() => import("@/pages/Inspecao"));
 const InspecaoModelos = lazy(() => import("@/pages/Inspecao/Modelos"));
 const InspecaoMaquinas = lazy(() => import("@/pages/Inspecao/Maquinas"));
 const InspecaoRelatorio = lazy(() => import("@/pages/Inspecao/Relatorio"));
+const EpiLayout = lazy(() => import("@/pages/Epi/EpiLayout"));
+const EpiHistorico = lazy(() => import("@/pages/Epi"));
+const EpiColaboradores = lazy(() => import("@/pages/Epi/Colaboradores"));
+const EpiCatalogo = lazy(() => import("@/pages/Epi/Catalogo"));
+const EpiColaboradorPerfil = lazy(() => import("@/pages/Epi/ColaboradorPerfil"));
 
 /** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
  * mesmo <Suspense> em cada uma das entradas abaixo. */
@@ -169,6 +174,45 @@ export const router = createBrowserRouter([
             ),
           },
         ],
+      },
+
+
+      {
+        path: "epi",
+        element: (
+          <RotaComPermissao permissao="epi.ver">
+            {comCarregamento(<EpiLayout />)}
+          </RotaComPermissao>
+        ),
+        children: [
+          { index: true, element: comCarregamento(<EpiHistorico />) },
+          {
+            path: "colaboradores",
+            element: (
+              <RotaComPermissao permissao="epi.gerenciar_cadastro">
+                {comCarregamento(<EpiColaboradores />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "catalogo",
+            element: (
+              <RotaComPermissao permissao="epi.gerenciar_cadastro">
+                {comCarregamento(<EpiCatalogo />)}
+              </RotaComPermissao>
+            ),
+          },
+        ],
+      },
+      {
+        // fora do EpiLayout (sem a barra de abas) de propósito: é uma tela de
+        // detalhe, não mais uma aba do módulo
+        path: "epi/colaboradores/:id",
+        element: (
+          <RotaComPermissao permissao="epi.gerenciar_cadastro">
+            {comCarregamento(<EpiColaboradorPerfil />)}
+          </RotaComPermissao>
+        ),
       },
 
 

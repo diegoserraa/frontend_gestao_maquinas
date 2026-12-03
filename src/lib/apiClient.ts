@@ -79,7 +79,7 @@ export async function apiDelete<T>(path: string): Promise<T> {
 export async function apiUpload<T>(
   path: string,
   formData: FormData,
-  method: "POST" | "PUT" = "POST"
+  method: "POST" | "PUT" | "PATCH" = "POST"
 ): Promise<T> {
   const res = await fetch(montarUrl(path), { method, body: formData });
   return tratarResposta<T>(res);
