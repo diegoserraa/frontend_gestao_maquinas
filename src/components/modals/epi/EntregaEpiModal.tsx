@@ -473,7 +473,7 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
           <button
             type="button"
             onClick={() => inputFotoRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs font-medium text-slate-500 hover:border-blue-300 hover:text-blue-600"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs font-medium text-slate-500 hover:border-blue-300 hover:text-blue-600 sm:w-auto"
           >
             <Camera size={14} /> Adicionar foto dos itens
           </button>

@@ -79,7 +79,7 @@ export const AssinaturaCanvas = forwardRef<AssinaturaCanvasHandle, Props>(functi
           setVazio(true);
           onMudar?.(true);
         }}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700"
+        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700 sm:w-auto"
       >
         <Eraser size={13} /> Limpar
       </button>

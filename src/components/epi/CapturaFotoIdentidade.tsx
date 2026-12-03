@@ -131,7 +131,7 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
         <button
           type="button"
           onClick={refazer}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700"
+          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700 sm:w-auto"
         >
           <RotateCcw size={13} /> Tirar outra
         </button>
@@ -140,7 +140,7 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
           type="button"
           onClick={capturar}
           disabled={carregando || !!erro}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50 sm:w-auto"
         >
           <Camera size={13} /> Capturar foto
         </button>
