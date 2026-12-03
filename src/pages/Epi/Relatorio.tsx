@@ -1,0 +1,292 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  AlertTriangle,
+  Ban,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  FileBarChart,
+  Loader2,
+  ShieldAlert,
+  UsersRound,
+} from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { notify } from "@/lib/notify";
+import { getRelatorio } from "@/modules/epi/epiService";
+import type { EpiRelatorio } from "@/modules/epi/epiTypes";
+
+const NOMES_MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+function formatarMes(chave: string): string {
+  const [, mes] = chave.split("-");
+  return NOMES_MES[Number(mes) - 1] ?? chave;
+}
+
+function formatarData(iso: string): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
+
+function KpiCard({
+  icone: Icone,
+  titulo,
+  valor,
+  tom = "neutro",
+}: {
+  icone: typeof ShieldAlert;
+  titulo: string;
+  valor: string | number;
+  tom?: "neutro" | "bom" | "alerta" | "ruim";
+}) {
+  const cores = {
+    neutro: "text-slate-400",
+    bom: "text-emerald-500",
+    alerta: "text-amber-500",
+    ruim: "text-red-500",
+  }[tom];
+  const corValor = {
+    neutro: "text-slate-900",
+    bom: "text-emerald-600",
+    alerta: "text-amber-600",
+    ruim: "text-red-600",
+  }[tom];
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className={cn("flex items-center gap-2", cores)}>
+        <Icone size={15} />
+        <span className="text-xs font-medium">{titulo}</span>
+      </div>
+      <p className={cn("mt-1.5 text-2xl font-bold", corValor)}>{valor}</p>
+    </div>
+  );
+}
+
+function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: typeof ShieldAlert; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+        <Icone size={15} className="text-slate-400" />
+        {titulo}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Vazio({ texto }: { texto: string }) {
+  return <p className="py-6 text-center text-xs text-slate-400">{texto}</p>;
+}
+
+export default function Relatorio() {
+  const navigate = useNavigate();
+  const [dados, setDados] = useState<EpiRelatorio | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      setCarregando(true);
+      try {
+        setDados(await getRelatorio());
+      } catch (e) {
+        notify.error(e instanceof Error ? e.message : "Erro ao carregar relatório");
+      } finally {
+        setCarregando(false);
+      }
+    })();
+  }, []);
+
+  const dadosGrafico = useMemo(
+    () => dados?.entregasPorMes.map((m) => ({ rotulo: formatarMes(m.mes), total: m.total })) ?? [],
+    [dados]
+  );
+
+  if (carregando) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-24 text-slate-400">
+        <Loader2 size={16} className="animate-spin" />
+        <span className="text-sm">Carregando...</span>
+      </div>
+    );
+  }
+
+  if (!dados) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
+        <FileBarChart size={26} />
+        <p className="text-sm">Não foi possível carregar o relatório.</p>
+      </div>
+    );
+  }
+
+  const { conformidade, vencendoEm30Dias, caVencidoOuVencendo, colaboradoresSemGrupo, itensCancelados } = dados;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-slate-500">
+        Visão geral do módulo — pensado pra responder as perguntas que uma auditoria de segurança costuma fazer, além do que já
+        vira notificação.
+      </p>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <KpiCard
+          icone={ShieldAlert}
+          titulo="Conformidade geral"
+          valor={`${conformidade.percentual}%`}
+          tom={conformidade.percentual === 100 ? "bom" : conformidade.percentual >= 70 ? "alerta" : "ruim"}
+        />
+        <KpiCard
+          icone={CalendarClock}
+          titulo="Vencendo em 30d"
+          valor={vencendoEm30Dias.length}
+          tom={vencendoEm30Dias.length > 0 ? "alerta" : "bom"}
+        />
+        <KpiCard
+          icone={AlertTriangle}
+          titulo="CA vencido/vencendo"
+          valor={caVencidoOuVencendo.length}
+          tom={caVencidoOuVencendo.some((c) => c.status === "vencido") ? "ruim" : caVencidoOuVencendo.length > 0 ? "alerta" : "bom"}
+        />
+        <KpiCard icone={UsersRound} titulo="Sem grupo (GHE)" valor={colaboradoresSemGrupo} tom={colaboradoresSemGrupo > 0 ? "alerta" : "bom"} />
+      </div>
+
+      {/* Entregas por mês */}
+      <Secao titulo="Entregas por mês (últimos 6 meses)" icone={FileBarChart}>
+        <div className="h-52 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={dadosGrafico} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="rotulo" tick={{ fontSize: 11, fill: "#94a3b8" }} stroke="#e2e8f0" />
+              <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} width={28} stroke="#e2e8f0" allowDecimals={false} />
+              <Tooltip
+                formatter={(valor) => [`${valor} entrega(s)`, ""]}
+                labelStyle={{ fontSize: 11, color: "#64748b" }}
+                contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #e2e8f0" }}
+              />
+              <Bar dataKey="total" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Secao>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Conformidade por grupo */}
+        <Secao titulo="Conformidade por grupo (GHE)" icone={UsersRound}>
+          {conformidade.porGrupo.length === 0 ? (
+            <Vazio texto="Nenhum colaborador avaliado ainda — associe colaboradores a um grupo na aba Colaboradores." />
+          ) : (
+            <div className="space-y-3">
+              {conformidade.porGrupo.map((g) => (
+                <div key={g.grupo_id}>
+                  <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-medium text-slate-700">{g.grupo_nome}</span>
+                    <span className="shrink-0 text-slate-400">
+                      {g.completos}/{g.total} · {g.percentual}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={cn("h-full rounded-full", g.percentual === 100 ? "bg-emerald-500" : g.percentual >= 70 ? "bg-amber-500" : "bg-red-500")}
+                      style={{ width: `${g.percentual}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Secao>
+
+        {/* Itens cancelados */}
+        <Secao titulo={`Itens cancelados (${itensCancelados.total} no total)`} icone={Ban}>
+          {itensCancelados.recentes.length === 0 ? (
+            <Vazio texto="Nenhum item cancelado — ótimo sinal de integridade do cadastro." />
+          ) : (
+            <div className="space-y-2">
+              {itensCancelados.recentes.map((item, i) => (
+                <div key={i} className="border-t border-slate-100 pt-2 first:border-t-0 first:pt-0">
+                  <p className="text-xs font-medium text-slate-700">
+                    {item.tipo_nome} · {item.colaborador_nome}
+                  </p>
+                  <p className="truncate text-xs text-slate-400">
+                    {formatarData(item.cancelada_em)} · {item.cancelada_motivo || "sem motivo informado"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Secao>
+
+        {/* Vencendo em 30 dias */}
+        <Secao titulo="Vencendo nos próximos 30 dias" icone={CalendarClock}>
+          {vencendoEm30Dias.length === 0 ? (
+            <Vazio texto="Nada vencendo no próximo mês." />
+          ) : (
+            <div className="space-y-1">
+              {vencendoEm30Dias.map((v) => (
+                <button
+                  key={`${v.colaborador_id}-${v.tipo_id}`}
+                  type="button"
+                  onClick={() => navigate(`/epi/colaboradores/${v.colaborador_id}`)}
+                  className="flex w-full items-center justify-between gap-2 border-t border-slate-100 py-2 text-left first:border-t-0 hover:bg-slate-50"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-700">{v.colaborador_nome}</p>
+                    <p className="truncate text-xs text-slate-400">{v.tipo_nome}</p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                      v.dias_restantes <= 7 ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"
+                    )}
+                  >
+                    {v.dias_restantes === 0 ? "Vence hoje" : `${v.dias_restantes}d`}
+                  </span>
+                  <ChevronRight size={14} className="hidden shrink-0 text-slate-300 sm:block" />
+                </button>
+              ))}
+            </div>
+          )}
+        </Secao>
+
+        {/* CA vencido/vencendo */}
+        <Secao titulo="CA do catálogo vencido ou vencendo" icone={AlertTriangle}>
+          {caVencidoOuVencendo.length === 0 ? (
+            <Vazio texto="Nenhum CA vencido ou vencendo nos próximos 30 dias." />
+          ) : (
+            <div className="space-y-1">
+              {caVencidoOuVencendo.map((c) => (
+                <div key={c.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-2 first:border-t-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-700">{c.tipo_nome}</p>
+                    <p className="truncate text-xs text-slate-400">
+                      {c.ca ? `CA ${c.ca}` : "sem CA"} · {formatarData(c.validade_ca)}
+                    </p>
+                  </div>
+                  {c.status === "vencido" ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                      Vencido
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                      Vencendo
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Secao>
+      </div>
+
+      {conformidade.percentual === 100 && vencendoEm30Dias.length === 0 && caVencidoOuVencendo.length === 0 && colaboradoresSemGrupo === 0 && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-700">
+          <CheckCircle2 size={18} />
+          <p className="text-sm font-medium">Tudo em dia — nenhuma pendência encontrada no momento.</p>
+        </div>
+      )}
+    </div>
+  );
+}

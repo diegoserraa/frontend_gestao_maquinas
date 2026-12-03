@@ -43,6 +43,9 @@ const EpiHistorico = lazy(() => import("@/pages/Epi"));
 const EpiColaboradores = lazy(() => import("@/pages/Epi/Colaboradores"));
 const EpiCatalogo = lazy(() => import("@/pages/Epi/Catalogo"));
 const EpiColaboradorPerfil = lazy(() => import("@/pages/Epi/ColaboradorPerfil"));
+const EpiGrupos = lazy(() => import("@/pages/Epi/Grupos"));
+const EpiConformidade = lazy(() => import("@/pages/Epi/Conformidade"));
+const EpiRelatorio = lazy(() => import("@/pages/Epi/Relatorio"));
 
 /** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
  * mesmo <Suspense> em cada uma das entradas abaixo. */
@@ -202,6 +205,16 @@ export const router = createBrowserRouter([
               </RotaComPermissao>
             ),
           },
+          {
+            path: "grupos",
+            element: (
+              <RotaComPermissao permissao="epi.gerenciar_cadastro">
+                {comCarregamento(<EpiGrupos />)}
+              </RotaComPermissao>
+            ),
+          },
+          { path: "conformidade", element: comCarregamento(<EpiConformidade />) },
+          { path: "relatorio", element: comCarregamento(<EpiRelatorio />) },
         ],
       },
       {

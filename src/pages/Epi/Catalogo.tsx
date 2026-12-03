@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DateInput } from "@/components/ui/date-input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
@@ -83,15 +84,10 @@ function TipoModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | "novo" | null; 
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">CA (Certificado de Aprovação)</label>
             <Input value={dados.ca ?? ""} onChange={(e) => setDados((d) => ({ ...d, ca: e.target.value }))} className="h-10 bg-white" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Validade do CA</label>
-              <Input
-                type="date"
-                value={dados.validade_ca ?? ""}
-                onChange={(e) => setDados((d) => ({ ...d, validade_ca: e.target.value }))}
-                className="h-10 bg-white"
-              />
+              <DateInput value={dados.validade_ca ?? ""} onChange={(value) => setDados((d) => ({ ...d, validade_ca: value }))} />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Vida útil (dias)</label>

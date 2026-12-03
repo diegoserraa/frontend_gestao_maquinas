@@ -7,6 +7,9 @@ export type Colaborador = {
   data_admissao: string | null;
   ativo: boolean;
   foto_url: string | null;
+  /** GHE (Grupo Homogêneo de Exposição) — define quais EPIs são obrigatórios pra esse colaborador */
+  grupo_id: number | null;
+  grupo_nome: string | null;
 };
 
 export type NovoColaborador = {
@@ -15,6 +18,7 @@ export type NovoColaborador = {
   cargo?: string;
   setor?: string;
   data_admissao?: string;
+  grupo_id?: number | null;
 };
 
 export type ColaboradorImportacaoItem = {
@@ -100,4 +104,73 @@ export type NovaEpiEntrega = {
   assinatura: string;
   foto_identidade: string;
   itens: ItemNovaEntrega[];
+};
+
+/** GHE (Grupo Homogêneo de Exposição) — NR-9/PGR: colaboradores com atividade
+ * parecida e mesmo risco, com uma lista fixa de EPIs obrigatórios. */
+export type EpiGrupo = {
+  id: number;
+  nome: string;
+  descricao: string | null;
+  ativo: boolean;
+  tipo_ids: number[];
+  tipos_nomes: string[];
+};
+
+export type NovoEpiGrupo = {
+  nome: string;
+  descricao?: string;
+  tipo_ids: number[];
+};
+
+export type StatusConformidade = "ok" | "vencido" | "faltando";
+
+export type ItemConformidade = {
+  tipo_id: number;
+  tipo_nome: string;
+  status: StatusConformidade;
+};
+
+export type ConformidadeColaborador = {
+  colaborador_id: number;
+  colaborador_nome: string;
+  matricula: string | null;
+  grupo_id: number;
+  grupo_nome: string;
+  itens: ItemConformidade[];
+  completo: boolean;
+};
+
+/** Relatório de alto nível (dashboard) do módulo — tendência e risco
+ * próximo, diferente da Conformidade (retrato do agora) e do sino
+ * (só o que já venceu). */
+export type EpiRelatorio = {
+  conformidade: {
+    totalAvaliados: number;
+    completos: number;
+    percentual: number;
+    porGrupo: { grupo_id: number; grupo_nome: string; total: number; completos: number; percentual: number }[];
+  };
+  vencendoEm30Dias: {
+    colaborador_id: number;
+    colaborador_nome: string;
+    matricula: string | null;
+    tipo_id: number;
+    tipo_nome: string;
+    proxima_troca_em: string;
+    dias_restantes: number;
+  }[];
+  caVencidoOuVencendo: {
+    tipo_id: number;
+    tipo_nome: string;
+    ca: string | null;
+    validade_ca: string;
+    status: "vencido" | "vencendo";
+  }[];
+  colaboradoresSemGrupo: number;
+  entregasPorMes: { mes: string; total: number }[];
+  itensCancelados: {
+    total: number;
+    recentes: { colaborador_nome: string; tipo_nome: string; cancelada_em: string; cancelada_motivo: string | null }[];
+  };
 };

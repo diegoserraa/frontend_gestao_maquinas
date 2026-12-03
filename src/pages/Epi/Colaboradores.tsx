@@ -5,6 +5,8 @@ import { Camera, ChevronRight, HardHat, Loader2, Pencil, Plus, Search, Upload, U
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DateInput } from "@/components/ui/date-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
 import { normalizeAndCompressImage } from "@/lib/imageCompression";
@@ -14,12 +16,15 @@ import {
   atualizarFotoColaborador,
   createColaborador,
   getColaboradores,
+  getGrupos,
   updateColaborador,
 } from "@/modules/epi/epiService";
 import { EntregaEpiModal } from "@/components/modals/epi/EntregaEpiModal";
 import { ImportarColaboradoresModal } from "@/components/modals/epi/ImportarColaboradoresModal";
 import { FilaDeFotosModal } from "@/components/modals/epi/FilaDeFotosModal";
-import type { Colaborador, NovoColaborador } from "@/modules/epi/epiTypes";
+import type { Colaborador, EpiGrupo, NovoColaborador } from "@/modules/epi/epiTypes";
+
+const SEM_GRUPO = "__sem_grupo__";
 
 function Avatar({ fotoUrl, nome, className }: { fotoUrl: string | null; nome: string; className?: string }) {
   return fotoUrl ? (
@@ -48,11 +53,16 @@ function ColaboradorModal({
   const [salvando, setSalvando] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string | null>(null);
+  const [grupos, setGrupos] = useState<EpiGrupo[]>([]);
   const inputFotoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!aberto) return;
     setFoto(null);
+    getGrupos()
+      .then((lista) => setGrupos(lista.filter((g) => g.ativo)))
+      .catch((e) => notify.error(e instanceof Error ? e.message : "Erro ao carregar grupos"));
+
     if (colaborador === "novo") {
       setDados({ nome: "" });
       setFotoPreview(null);
@@ -63,6 +73,7 @@ function ColaboradorModal({
         cargo: colaborador.cargo ?? "",
         setor: colaborador.setor ?? "",
         data_admissao: colaborador.data_admissao ? colaborador.data_admissao.slice(0, 10) : "",
+        grupo_id: colaborador.grupo_id,
       });
       setFotoPreview(colaborador.foto_url);
     }
@@ -166,12 +177,27 @@ function ColaboradorModal({
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Data de admissão</label>
-            <Input
-              type="date"
-              value={dados.data_admissao ?? ""}
-              onChange={(e) => setDados((d) => ({ ...d, data_admissao: e.target.value }))}
-              className="h-10 bg-white"
-            />
+            <DateInput value={dados.data_admissao ?? ""} onChange={(value) => setDados((d) => ({ ...d, data_admissao: value }))} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Grupo (GHE)</label>
+            <Select
+              value={dados.grupo_id ? String(dados.grupo_id) : SEM_GRUPO}
+              onValueChange={(v) => setDados((d) => ({ ...d, grupo_id: v === SEM_GRUPO ? null : Number(v) }))}
+            >
+              <SelectTrigger className="h-10 w-full bg-white">
+                <SelectValue placeholder="Sem grupo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SEM_GRUPO}>Sem grupo</SelectItem>
+                {grupos.map((g) => (
+                  <SelectItem key={g.id} value={String(g.id)}>
+                    {g.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-slate-400">Define quais EPIs são obrigatórios pra esse colaborador no relatório de Conformidade.</p>
           </div>
         </div>
 
@@ -308,7 +334,9 @@ export default function Colaboradores() {
                 <Avatar fotoUrl={c.foto_url} nome={c.nome} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-800 group-hover:text-blue-600">{c.nome}</p>
-                  <p className="truncate text-xs text-slate-500">{[c.matricula, c.cargo, c.setor].filter(Boolean).join(" · ") || "-"}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {[c.matricula, c.cargo, c.setor, c.grupo_nome].filter(Boolean).join(" · ") || "-"}
+                  </p>
                 </div>
                 <ChevronRight size={15} className="shrink-0 text-slate-300 group-hover:text-blue-400" />
               </button>

@@ -2,10 +2,14 @@ import { apiGet, apiPatch, apiPost, apiPut, apiUpload } from "@/lib/apiClient";
 import type {
   Colaborador,
   ColaboradorImportacaoItem,
+  ConformidadeColaborador,
   EpiEntrega,
+  EpiGrupo,
+  EpiRelatorio,
   EpiTipo,
   NovaEpiEntrega,
   NovoColaborador,
+  NovoEpiGrupo,
   NovoEpiTipo,
   ResultadoImportacao,
 } from "./epiTypes";
@@ -153,5 +157,60 @@ export async function cancelarItem(itemId: number, motivo: string) {
     return await apiPost(`/epi/entrega-itens/${itemId}/cancelar`, { motivo });
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao cancelar item");
+  }
+}
+
+// ---------- GHE (Grupo Homogêneo de Exposição) ----------
+
+export async function getGrupos(): Promise<EpiGrupo[]> {
+  try {
+    return await apiGet<EpiGrupo[]>("/epi/grupos");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao carregar grupos");
+  }
+}
+
+export async function createGrupo(dados: NovoEpiGrupo): Promise<EpiGrupo> {
+  try {
+    return await apiPost<EpiGrupo>("/epi/grupos", dados);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao cadastrar grupo");
+  }
+}
+
+export async function updateGrupo(id: number, dados: NovoEpiGrupo): Promise<EpiGrupo> {
+  try {
+    return await apiPut<EpiGrupo>(`/epi/grupos/${id}`, dados);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atualizar grupo");
+  }
+}
+
+export async function alternarStatusGrupo(id: number, ativo: boolean): Promise<EpiGrupo> {
+  try {
+    return await apiPatch<EpiGrupo>(`/epi/grupos/${id}/status`, { ativo });
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao atualizar status do grupo");
+  }
+}
+
+/** Relatório de conformidade: o que o GHE de cada colaborador exige × o que
+ * ele realmente tem em mãos. Sem `colaboradorId`, traz todo mundo. */
+export async function getConformidade(colaboradorId?: number): Promise<ConformidadeColaborador[]> {
+  try {
+    return await apiGet<ConformidadeColaborador[]>(
+      `/epi/conformidade${colaboradorId ? `?colaboradorId=${colaboradorId}` : ""}`
+    );
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao carregar conformidade");
+  }
+}
+
+/** Relatório de alto nível (dashboard) do módulo. */
+export async function getRelatorio(): Promise<EpiRelatorio> {
+  try {
+    return await apiGet<EpiRelatorio>("/epi/relatorio");
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao carregar relatório");
   }
 }

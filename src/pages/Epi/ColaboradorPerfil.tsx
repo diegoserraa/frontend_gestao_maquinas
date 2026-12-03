@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Download, FileDown, HardHat, Loader2, ShieldCheck, Clock, AlertTriangle, User } from "lucide-react";
+import { ChevronLeft, Download, FileDown, HardHat, Loader2, ShieldCheck, Clock, AlertTriangle, User, CheckCircle2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 import { baixarArquivo } from "@/lib/baixarArquivo";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
-import { getColaborador, getEntregas } from "@/modules/epi/epiService";
+import { getColaborador, getConformidade, getEntregas } from "@/modules/epi/epiService";
 import { gerarPdfFichaEpi } from "@/modules/epi/epiFichaPdf";
 import { baixarTudoDoColaborador } from "@/modules/epi/colaboradorExport";
 import { itensAtuais, somarQuantidade } from "@/modules/epi/epiStatus";
-import type { Colaborador, EpiEntrega } from "@/modules/epi/epiTypes";
+import { ChipConformidade } from "@/components/epi/ChipConformidade";
+import type { Colaborador, ConformidadeColaborador, EpiEntrega } from "@/modules/epi/epiTypes";
 import { EntregaEpiModal } from "@/components/modals/epi/EntregaEpiModal";
 
 function formatarData(iso: string): string {
@@ -38,6 +39,7 @@ export default function ColaboradorPerfil() {
 
   const [colaborador, setColaborador] = useState<Colaborador | null>(null);
   const [entregas, setEntregas] = useState<EpiEntrega[]>([]);
+  const [conformidade, setConformidade] = useState<ConformidadeColaborador | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [baixandoTudo, setBaixandoTudo] = useState(false);
   const [baixandoFichaId, setBaixandoFichaId] = useState<number | null>(null);
@@ -50,6 +52,13 @@ export default function ColaboradorPerfil() {
       const [c, lista] = await Promise.all([getColaborador(Number(id)), getEntregas({ colaboradorId: Number(id) })]);
       setColaborador(c);
       setEntregas(lista);
+      if (c.grupo_id) {
+        getConformidade(Number(id))
+          .then((reg) => setConformidade(reg[0] ?? null))
+          .catch(() => setConformidade(null));
+      } else {
+        setConformidade(null);
+      }
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Erro ao carregar colaborador");
     } finally {
@@ -147,7 +156,9 @@ export default function ColaboradorPerfil() {
               </span>
             </div>
             <p className="truncate text-sm text-slate-500">
-              {[colaborador.matricula ? `Matrícula ${colaborador.matricula}` : null, colaborador.cargo, colaborador.setor].filter(Boolean).join(" · ") || "-"}
+              {[colaborador.matricula ? `Matrícula ${colaborador.matricula}` : null, colaborador.cargo, colaborador.setor, colaborador.grupo_nome]
+                .filter(Boolean)
+                .join(" · ") || "-"}
             </p>
           </div>
 
@@ -199,6 +210,29 @@ export default function ColaboradorPerfil() {
           <p className="mt-1.5 truncate text-lg font-bold text-slate-900">{stats.ultima ? formatarData(stats.ultima) : "-"}</p>
         </div>
       </div>
+
+      {/* Conformidade do GHE — só aparece se o colaborador tiver grupo definido */}
+      {conformidade && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-700">Conformidade do grupo ({colaborador.grupo_nome})</p>
+            {conformidade.completo ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                <CheckCircle2 size={11} /> Completo
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                <AlertTriangle size={11} /> Com pendência
+              </span>
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {conformidade.itens.map((i) => (
+              <ChipConformidade key={i.tipo_id} tipo_nome={i.tipo_nome} status={i.status} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Histórico completo */}
       <div>
