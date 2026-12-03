@@ -158,13 +158,13 @@ export default function Catalogo() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">Catálogo de tipos de EPI, com CA e vida útil pra calcular a próxima troca.</p>
         {podeEditar && (
           <button
             type="button"
             onClick={() => setEditando("novo")}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm sm:w-auto"
           >
             <Plus size={14} /> Novo tipo
           </button>

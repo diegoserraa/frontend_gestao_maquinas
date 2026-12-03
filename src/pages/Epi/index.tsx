@@ -308,13 +308,13 @@ export default function EpiHistorico() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">Entregas de EPI já registradas, por colaborador — mais recentes primeiro.</p>
         {podeEntregar && (
           <button
             type="button"
             onClick={() => setNovaEntregaAberta(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm sm:w-auto"
           >
             <Plus size={14} /> Nova entrega
           </button>
