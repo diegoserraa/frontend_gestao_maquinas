@@ -20,7 +20,7 @@ export default function EpiLayout() {
 
   return (
     <div className="space-y-4">
-      <nav className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
+      <nav className="grid grid-flow-col auto-cols-fr items-center gap-1.5 border-b border-slate-200 pb-2 sm:flex sm:flex-wrap">
         {abas
           .filter((a) => a.mostrar)
           .map((aba) => (
@@ -30,7 +30,7 @@ export default function EpiLayout() {
               end={aba.end}
               className={({ isActive }) =>
                 cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-medium transition-colors sm:inline-flex sm:px-3",
                   isActive
                     ? "bg-blue-600 text-white shadow-sm"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"

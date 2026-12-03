@@ -151,12 +151,12 @@ export default function ColaboradorPerfil() {
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap gap-2 pb-1">
+          <div className="flex w-full flex-col gap-2 pb-1 sm:w-auto sm:shrink-0 sm:flex-row sm:flex-wrap">
             {podeEntregar && colaborador.ativo && (
               <button
                 type="button"
                 onClick={() => setEntregaAberta(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:border-blue-300"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:border-blue-300 sm:w-auto"
               >
                 <HardHat size={14} /> Entregar EPI
               </button>
@@ -165,7 +165,7 @@ export default function ColaboradorPerfil() {
               type="button"
               onClick={baixarTudo}
               disabled={baixandoTudo || entregas.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm disabled:opacity-50 sm:w-auto"
               title="Baixa todas as fichas assinadas num .zip, pronto pra fiscalização"
             >
               {baixandoTudo ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
