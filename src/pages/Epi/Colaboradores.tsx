@@ -346,7 +346,7 @@ export default function Colaboradores() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">Cadastro leve, sem precisar criar login no sistema.</p>
         {podeEditar && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setCrachasAberto(true)}
@@ -409,11 +409,11 @@ export default function Colaboradores() {
       ) : (
         <div className="space-y-2">
           {colaboradoresFiltrados.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+            <div key={c.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
                 onClick={() => navigate(`/epi/colaboradores/${c.id}`)}
-                className="group flex min-w-0 flex-1 items-center gap-3 text-left"
+                className="group flex min-w-0 items-center gap-3 text-left sm:flex-1"
                 title="Ver perfil completo e histórico de EPI"
               >
                 <Avatar fotoUrl={c.foto_url} nome={c.nome} />
@@ -423,7 +423,7 @@ export default function Colaboradores() {
                 </div>
                 <ChevronRight size={15} className="shrink-0 text-slate-300 group-hover:text-blue-400" />
               </button>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                 {podeEntregar && c.ativo && (
                   <button
                     type="button"

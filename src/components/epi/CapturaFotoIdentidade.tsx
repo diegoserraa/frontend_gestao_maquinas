@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Camera, RotateCcw } from "lucide-react";
+import { Camera, RotateCcw, SwitchCamera } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export type CapturaFotoIdentidadeHandle = {
   /** `null` enquanto não tiver capturado nada. */
@@ -11,25 +12,29 @@ type Props = {
   onMudar?: (temFoto: boolean) => void;
 };
 
-/** Foto tirada NA HORA da entrega (câmera frontal, "selfie" de quem está
- * recebendo), pra ficar ao lado da assinatura — reforça quem assinou.
- * Diferente da foto de PERFIL do colaborador: essa é capturada ao vivo a
- * cada entrega, não escolhida de um arquivo. */
+/** Foto tirada NA HORA da entrega, pra ficar ao lado da assinatura — reforça
+ * quem recebeu. Quem segura o celular normalmente é QUEM ESTÁ ENTREGANDO,
+ * fotografando o colaborador à frente — por isso a câmera TRASEIRA é o
+ * padrão (com opção de trocar pra frontal, caso o próprio colaborador
+ * esteja segurando o aparelho). Diferente da foto de PERFIL do colaborador:
+ * essa é capturada ao vivo a cada entrega, não escolhida de um arquivo. */
 export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Props>(function CapturaFotoIdentidade(
   { className, onMudar },
   ref
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
   const [capturada, setCapturada] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
 
-  async function iniciarCamera() {
+  async function iniciarCamera(modo: "user" | "environment") {
     setErro(null);
     setCarregando(true);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: modo } }, audio: false });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -48,10 +53,16 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
   }
 
   useEffect(() => {
-    iniciarCamera();
+    iniciarCamera(facingMode);
     return () => pararCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function trocarCamera() {
+    const novo = facingMode === "environment" ? "user" : "environment";
+    setFacingMode(novo);
+    iniciarCamera(novo);
+  }
 
   function capturar() {
     const video = videoRef.current;
@@ -61,6 +72,11 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    if (facingMode === "user") {
+      // espelha de volta ao capturar, já que a prévia da frontal é espelhada (como um espelho)
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
     setCapturada(dataUrl);
@@ -71,7 +87,7 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
   function refazer() {
     setCapturada(null);
     onMudar?.(false);
-    iniciarCamera();
+    iniciarCamera(facingMode);
   }
 
   useImperativeHandle(ref, () => ({
@@ -80,12 +96,27 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
 
   return (
     <div className={className}>
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+      <div className="relative aspect-[3/4] w-full max-h-[60vh] overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
         {capturada ? (
-          <img src={capturada} alt="Foto da entrega" className="h-40 w-full object-cover sm:h-48" />
+          <img src={capturada} alt="Foto da entrega" className="h-full w-full object-cover" />
         ) : (
           <>
-            <video ref={videoRef} playsInline muted className="h-40 w-full scale-x-[-1] object-cover sm:h-48" />
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className={cn("h-full w-full object-cover", facingMode === "user" && "scale-x-[-1]")}
+            />
+            {!carregando && !erro && (
+              <button
+                type="button"
+                onClick={trocarCamera}
+                className="absolute right-2 top-2 inline-flex items-center justify-center rounded-full bg-black/50 p-2 text-white backdrop-blur-sm active:bg-black/70"
+                aria-label="Trocar câmera"
+              >
+                <SwitchCamera size={16} />
+              </button>
+            )}
             {carregando && (
               <div className="absolute inset-0 flex items-center justify-center text-sm text-white/70">Abrindo câmera...</div>
             )}
