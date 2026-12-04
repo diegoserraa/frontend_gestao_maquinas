@@ -46,9 +46,16 @@ export default function ColaboradorPerfil() {
   const [entregaAberta, setEntregaAberta] = useState(false);
   const [resolvendoPendencia, setResolvendoPendencia] = useState(false);
 
-  async function carregar() {
+  // mostrarCarregando=false é usado pra recarregar em silêncio depois de uma
+  // entrega (onRegistrada) — a página tem um "if (carregando) return
+  // <Spinner/>" logo abaixo, e esse early-return desmonta a página inteira
+  // (modal de entrega incluso) enquanto ele está true. Se recarregássemos
+  // com o spinner ligado ali, o modal some da tela no meio da entrega e
+  // remonta do zero (voltando pro passo 1) quando a página volta — é esse o
+  // "o modal reabre sozinho" que o usuário reportou.
+  async function carregar(mostrarCarregando = true) {
     if (!id) return;
-    setCarregando(true);
+    if (mostrarCarregando) setCarregando(true);
     try {
       const [c, lista] = await Promise.all([getColaborador(Number(id)), getEntregas({ colaboradorId: Number(id) })]);
       setColaborador(c);
@@ -63,7 +70,7 @@ export default function ColaboradorPerfil() {
     } catch (e) {
       notify.error(e instanceof Error ? e.message : "Erro ao carregar colaborador");
     } finally {
-      setCarregando(false);
+      if (mostrarCarregando) setCarregando(false);
     }
   }
 
@@ -311,7 +318,7 @@ export default function ColaboradorPerfil() {
         onClose={() => setEntregaAberta(false)}
         colaboradorInicial={colaborador}
         tiposParaPreSelecionar={resolvendoPendencia ? tiposPendentes : undefined}
-        onRegistrada={() => carregar()}
+        onRegistrada={() => carregar(false)}
       />
     </div>
   );

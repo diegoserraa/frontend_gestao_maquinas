@@ -133,8 +133,14 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, tipo
     // tiposParaPreSelecionar só importa no momento em que o modal abre — não
     // deve re-disparar o efeito (e apagar a seleção) se o array mudar de
     // referência num re-render do componente pai enquanto o modal já está aberto
+    // colaboradorInicial é comparado pelo id, não pela referência do objeto:
+    // depois de uma entrega bem-sucedida, o ColaboradorPerfil recarrega os
+    // dados (pra atualizar a conformidade) e passa um objeto NOVO pra essa
+    // mesma pessoa — se o efeito disparasse por referência, ele resetaria o
+    // wizard (voltando pro passo 1) bem na hora em que o modal ainda está
+    // aberto mostrando a tela de sucesso.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, colaboradorInicial]);
+  }, [open, colaboradorInicial?.id]);
 
   async function selecionarColaborador(c: Colaborador) {
     setColaborador(c);
