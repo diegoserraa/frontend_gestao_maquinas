@@ -44,6 +44,7 @@ export default function ColaboradorPerfil() {
   const [baixandoTudo, setBaixandoTudo] = useState(false);
   const [baixandoFichaId, setBaixandoFichaId] = useState<number | null>(null);
   const [entregaAberta, setEntregaAberta] = useState(false);
+  const [resolvendoPendencia, setResolvendoPendencia] = useState(false);
 
   async function carregar() {
     if (!id) return;
@@ -74,6 +75,13 @@ export default function ColaboradorPerfil() {
   // só o item mais recente de cada tipo conta — um já reposto não é mais "o que vale"
   const atuais = useMemo(() => itensAtuais(entregas), [entregas]);
   const idsAtuais = useMemo(() => new Set(atuais.map((i) => i.id)), [atuais]);
+
+  // o que falta/venceu segundo o GHE — usado pra pré-marcar o wizard quando
+  // a pessoa clica em "Resolver pendência" em vez de "Entregar EPI" genérico
+  const tiposPendentes = useMemo(
+    () => conformidade?.itens.filter((i) => i.status !== "ok").map((i) => i.tipo_id) ?? [],
+    [conformidade]
+  );
 
   const stats = useMemo(() => {
     const vencidos = atuais.filter((i) => i.proxima_troca_em && new Date(i.proxima_troca_em).getTime() < Date.now());
@@ -166,7 +174,10 @@ export default function ColaboradorPerfil() {
             {podeEntregar && colaborador.ativo && (
               <button
                 type="button"
-                onClick={() => setEntregaAberta(true)}
+                onClick={() => {
+                  setResolvendoPendencia(false);
+                  setEntregaAberta(true);
+                }}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:border-blue-300 sm:w-auto"
               >
                 <HardHat size={14} /> Entregar EPI
@@ -221,9 +232,23 @@ export default function ColaboradorPerfil() {
                 <CheckCircle2 size={11} /> Completo
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                <AlertTriangle size={11} /> Com pendência
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                  <AlertTriangle size={11} /> Com pendência
+                </span>
+                {podeEntregar && colaborador.ativo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResolvendoPendencia(true);
+                      setEntregaAberta(true);
+                    }}
+                    className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+                  >
+                    Resolver pendência
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -285,6 +310,7 @@ export default function ColaboradorPerfil() {
         open={entregaAberta}
         onClose={() => setEntregaAberta(false)}
         colaboradorInicial={colaborador}
+        tiposParaPreSelecionar={resolvendoPendencia ? tiposPendentes : undefined}
         onRegistrada={() => carregar()}
       />
     </div>

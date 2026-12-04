@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Camera,
   Check,
   ChevronLeft,
@@ -47,11 +48,15 @@ type Props = {
   onClose: () => void;
   /** pula a etapa 1 (quem recebe) direto pra etapa 2, já com esse colaborador. */
   colaboradorInicial?: Colaborador | null;
+  /** ids dos tipos já vêm marcados ao abrir — pensado pra "Resolver pendência"
+   * (vindo da Conformidade), onde a pessoa já sabe o que precisa entregar e
+   * não devia ter que lembrar/adivinhar e marcar de novo manualmente. */
+  tiposParaPreSelecionar?: number[];
   /** chamado depois de registrar com sucesso, pra quem estiver olhando o histórico atualizar a lista. */
   onRegistrada?: (entrega: EpiEntrega) => void;
 };
 
-export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRegistrada }: Props) {
+export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, tiposParaPreSelecionar, onRegistrada }: Props) {
   const [isMobile, setIsMobile] = useState(false);
 
   const [passo, setPasso] = useState<Passo>(0);
@@ -109,6 +114,15 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
         if (colaboradorInicial) {
           const ultima = await getUltimaEntregaDoColaborador(colaboradorInicial.id).catch(() => null);
           setUltimaEntrega(ultima);
+
+          if (tiposParaPreSelecionar?.length) {
+            const novas: Record<number, Selecao> = {};
+            for (const tipoId of tiposParaPreSelecionar) {
+              const jaRecebeu = ultima?.itens.some((i) => i.tipo_id === tipoId);
+              novas[tipoId] = { quantidade: 1, motivo: jaRecebeu ? "troca_desgaste" : "entrega_inicial" };
+            }
+            setSelecoes(novas);
+          }
         }
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Erro ao carregar dados do EPI");
@@ -116,6 +130,10 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
         setCarregando(false);
       }
     })();
+    // tiposParaPreSelecionar só importa no momento em que o modal abre — não
+    // deve re-disparar o efeito (e apagar a seleção) se o array mudar de
+    // referência num re-render do componente pai enquanto o modal já está aberto
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, colaboradorInicial]);
 
   async function selecionarColaborador(c: Colaborador) {
@@ -343,6 +361,13 @@ export function EntregaEpiModal({ open, onClose, colaboradorInicial = null, onRe
           </button>
         )}
       </div>
+
+      {!!tiposParaPreSelecionar?.length && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>Já marcamos abaixo o que está pendente pra esse colaborador — confira e avance.</span>
+        </div>
+      )}
 
       {!!ultimaEntrega?.itens.length && (
         <button
