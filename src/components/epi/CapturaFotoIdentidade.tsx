@@ -140,26 +140,34 @@ export const CapturaFotoIdentidade = forwardRef<CapturaFotoIdentidadeHandle, Pro
             )}
           </>
         )}
-      </div>
 
-      {capturada ? (
-        <button
-          type="button"
-          onClick={refazer}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700 sm:w-auto"
-        >
-          <RotateCcw size={13} /> Tirar outra
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={capturar}
-          disabled={carregando || !!erro}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50 sm:w-auto"
-        >
-          <Camera size={13} /> Capturar foto
-        </button>
-      )}
+        {/* botão sempre sobreposto ao preview (estilo "obturador" de câmera) —
+            fica visível em qualquer altura de tela, sem depender de o usuário
+            rolar pra achar o botão abaixo do vídeo (como acontecia antes em
+            telas grandes, onde o preview de 60vh empurrava o botão pra fora
+            da área visível do modal) */}
+        {capturada ? (
+          <button
+            type="button"
+            onClick={refazer}
+            className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-black/60 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm active:bg-black/70"
+          >
+            <RotateCcw size={14} /> Tirar outra
+          </button>
+        ) : (
+          !carregando &&
+          !erro && (
+            <button
+              type="button"
+              onClick={capturar}
+              aria-label="Capturar foto"
+              className="absolute bottom-3 left-1/2 inline-flex size-14 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg active:scale-95"
+            >
+              <Camera size={20} />
+            </button>
+          )
+        )}
+      </div>
     </div>
   );
 });
