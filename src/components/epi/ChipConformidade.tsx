@@ -15,7 +15,7 @@ export function ChipConformidade({ tipo_nome, status }: { tipo_nome: string; sta
   const Icone = info.icon;
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium", info.className)}>
-      <Icone size={11} /> {tipo_nome}
+      <Icone size={11} /> {tipo_nome} · {info.label}
     </span>
   );
 }
