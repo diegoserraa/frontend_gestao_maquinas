@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Boxes, HardHat, Loader2, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Boxes, HardHat, History, Loader2, Pencil, Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,16 @@ import { DateInput } from "@/components/ui/date-input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
-import { alternarStatusTipo, createTipo, getMovimentosEstoque, getTipos, movimentarEstoque, updateTipo } from "@/modules/epi/epiService";
-import type { EpiEstoqueMovimento, EpiTipo, NovoEpiTipo, TipoMovimentoEstoque } from "@/modules/epi/epiTypes";
+import {
+  alternarStatusTipo,
+  createTipo,
+  getCaHistorico,
+  getMovimentosEstoque,
+  getTipos,
+  movimentarEstoque,
+  updateTipo,
+} from "@/modules/epi/epiService";
+import type { EpiCaHistorico, EpiEstoqueMovimento, EpiTipo, NovoEpiTipo, TipoMovimentoEstoque } from "@/modules/epi/epiTypes";
 
 function statusCa(tipo: EpiTipo): { label: string; className: string } | null {
   if (!tipo.validade_ca) return null;
@@ -164,26 +172,60 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
   const [historico, setHistorico] = useState<EpiEstoqueMovimento[]>([]);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
 
+  // CA mudou nesse lote? — opcional, só aparece numa entrada. Não é lote de
+  // verdade: só atualiza o CA "atual" do catálogo e guarda uma foto de
+  // quanto sobrava do CA anterior no epi_ca_historico.
+  const [trocarCa, setTrocarCa] = useState(false);
+  const [novoCa, setNovoCa] = useState("");
+  const [novaValidadeCa, setNovaValidadeCa] = useState("");
+  const [confirmouTrocaComEstoque, setConfirmouTrocaComEstoque] = useState(false);
+  const [caHistorico, setCaHistorico] = useState<EpiCaHistorico[]>([]);
+  const [carregandoCaHistorico, setCarregandoCaHistorico] = useState(false);
+
   useEffect(() => {
     if (!aberto || !tipo) return;
     setMovimento("entrada");
     setQuantidade("");
     setMotivo("");
+    setTrocarCa(false);
+    setNovoCa("");
+    setNovaValidadeCa("");
+    setConfirmouTrocaComEstoque(false);
     setCarregandoHistorico(true);
     getMovimentosEstoque(tipo.id)
       .then(setHistorico)
       .catch((e) => notify.error(e instanceof Error ? e.message : "Erro ao carregar histórico"))
       .finally(() => setCarregandoHistorico(false));
+    setCarregandoCaHistorico(true);
+    getCaHistorico(tipo.id)
+      .then(setCaHistorico)
+      .catch((e) => notify.error(e instanceof Error ? e.message : "Erro ao carregar histórico de CA"))
+      .finally(() => setCarregandoCaHistorico(false));
   }, [tipo, aberto]);
+
+  // só pede a confirmação extra quando a troca de CA de fato deixaria
+  // estoque "órfão" pra trás — sem isso (tipo zerado, ou CA cadastrado pela
+  // primeira vez) a troca é direta, sem fricção nenhuma
+  const querTrocarCa = movimento === "entrada" && trocarCa && (novoCa.trim() !== "" || novaValidadeCa.trim() !== "");
+  const sobraEstoqueAntigo = querTrocarCa && (tipo?.estoque_atual ?? 0) > 0;
+  const precisaConfirmarTroca = sobraEstoqueAntigo && !confirmouTrocaComEstoque;
 
   async function salvar() {
     if (!tipo) return;
     const quantidadeNum = Number(quantidade);
     if (!quantidadeNum || quantidadeNum <= 0) return notify.error("Informe uma quantidade válida");
+    if (precisaConfirmarTroca) return notify.error("Confirme que entende o que acontece com o estoque do CA anterior");
 
     setSalvando(true);
     try {
-      await movimentarEstoque(tipo.id, movimento, quantidadeNum, motivo || undefined);
+      await movimentarEstoque(
+        tipo.id,
+        movimento,
+        quantidadeNum,
+        motivo || undefined,
+        querTrocarCa ? novoCa.trim() || undefined : undefined,
+        querTrocarCa ? novaValidadeCa.trim() || undefined : undefined
+      );
       notify.success(movimento === "entrada" ? "Entrada registrada" : "Saída registrada");
       onSalvo();
       onClose();
@@ -251,6 +293,61 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
             </div>
           </div>
 
+          {movimento === "entrada" && (
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              {!trocarCa ? (
+                <button
+                  type="button"
+                  onClick={() => setTrocarCa(true)}
+                  className="text-xs font-medium text-blue-600 hover:underline"
+                >
+                  O CA mudou neste lote?
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Novo CA deste lote</p>
+                    <button type="button" onClick={() => setTrocarCa(false)} className="text-[11px] font-medium text-slate-400 hover:text-slate-600">
+                      Cancelar
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Novo CA</label>
+                      <Input value={novoCa} onChange={(e) => setNovoCa(e.target.value)} placeholder={tipo?.ca ? `Atual: ${tipo.ca}` : "Certificado de Aprovação"} className="h-10 bg-white" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nova validade</label>
+                      <DateInput value={novaValidadeCa} onChange={setNovaValidadeCa} />
+                    </div>
+                  </div>
+
+                  {sobraEstoqueAntigo && (
+                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                      <div className="flex gap-2">
+                        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                        <p>
+                          Ainda tem <strong>{tipo?.estoque_atual}</strong> unidade{tipo?.estoque_atual === 1 ? "" : "s"} em estoque com o CA atual
+                          {tipo?.ca ? ` (${tipo.ca})` : ""}. Trocar agora faz as próximas entregas saírem com o CA novo no papel, mesmo que a peça
+                          física entregue ainda seja desse lote antigo.
+                        </p>
+                      </div>
+                      <label className="flex items-center gap-2 pl-5 font-medium">
+                        <input
+                          type="checkbox"
+                          checked={confirmouTrocaComEstoque}
+                          onChange={(e) => setConfirmouTrocaComEstoque(e.target.checked)}
+                          className="size-3.5 rounded border-amber-400"
+                        />
+                        Entendi, quero trocar mesmo assim
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="border-t border-slate-200 pt-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Histórico</p>
             {carregandoHistorico ? (
@@ -279,13 +376,46 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
               </div>
             )}
           </div>
+
+          {caHistorico.length > 0 && (
+            <div className="border-t border-slate-200 pt-3">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <History size={12} /> Histórico de troca de CA
+              </p>
+              {carregandoCaHistorico ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-slate-400">
+                  <Loader2 size={14} className="animate-spin" />
+                </div>
+              ) : (
+                <div className="max-h-40 space-y-2 overflow-y-auto">
+                  {caHistorico.map((h) => (
+                    <div key={h.id} className="border-t border-slate-100 pt-2 text-xs first:border-t-0 first:pt-0">
+                      <p className="text-slate-700">
+                        CA <span className="font-medium">{h.ca_anterior ?? "—"}</span> → <span className="font-medium">{h.ca_novo ?? "—"}</span>
+                      </p>
+                      <p className="text-slate-400">
+                        {formatarDataHora(h.criado_em)}
+                        {h.trocado_por_nome ? ` · ${h.trocado_por_nome}` : ""} · sobrava {h.estoque_no_momento} unidade
+                        {h.estoque_no_momento === 1 ? "" : "s"} do CA anterior
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <DialogFooter className="shrink-0 flex flex-col-reverse gap-2 border-t bg-white px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
           <Button type="button" variant="outline" onClick={onClose} className="h-10 w-full sm:h-9 sm:w-auto">
             Cancelar
           </Button>
-          <Button type="button" onClick={salvar} disabled={salvando} className="h-10 w-full gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white sm:h-9 sm:w-auto">
+          <Button
+            type="button"
+            onClick={salvar}
+            disabled={salvando || precisaConfirmarTroca}
+            className="h-10 w-full gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white sm:h-9 sm:w-auto"
+          >
             {salvando ? <Loader2 size={14} className="animate-spin" /> : null}
             Confirmar
           </Button>

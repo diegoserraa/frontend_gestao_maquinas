@@ -69,6 +69,21 @@ export type EpiEstoqueMovimento = {
   criado_em: string;
 };
 
+/** Foto automática do instante em que o CA de um tipo é trocado — não é
+ * lote, não acompanha estoque ao vivo depois, só registra quanto sobrava
+ * do CA anterior na hora da troca. */
+export type EpiCaHistorico = {
+  id: number;
+  tipo_nome: string;
+  ca_anterior: string | null;
+  validade_ca_anterior: string | null;
+  ca_novo: string | null;
+  validade_ca_novo: string | null;
+  estoque_no_momento: number;
+  trocado_por_nome: string | null;
+  criado_em: string;
+};
+
 export type MotivoEntregaEpi = "entrega_inicial" | "troca_desgaste" | "perda" | "reposicao" | "outro";
 
 export const MOTIVOS_ENTREGA: { valor: MotivoEntregaEpi; label: string }[] = [

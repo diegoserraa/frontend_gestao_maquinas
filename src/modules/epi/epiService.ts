@@ -3,6 +3,7 @@ import type {
   Colaborador,
   ColaboradorImportacaoItem,
   ConformidadeColaborador,
+  EpiCaHistorico,
   EpiEntrega,
   EpiEstoqueMovimento,
   EpiGrupo,
@@ -114,10 +115,20 @@ export async function movimentarEstoque(
   tipoId: number,
   tipo_movimento: TipoMovimentoEstoque,
   quantidade: number,
-  motivo?: string
+  motivo?: string,
+  // só fazem sentido numa "entrada" (lote novo chegando com CA diferente) —
+  // o backend ignora os dois se vierem numa "saida"
+  novo_ca?: string,
+  nova_validade_ca?: string
 ): Promise<EpiTipo> {
   try {
-    return await apiPatch<EpiTipo>(`/epi/tipos/${tipoId}/estoque`, { tipo_movimento, quantidade, motivo });
+    return await apiPatch<EpiTipo>(`/epi/tipos/${tipoId}/estoque`, {
+      tipo_movimento,
+      quantidade,
+      motivo,
+      novo_ca,
+      nova_validade_ca,
+    });
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao movimentar estoque");
   }
@@ -128,6 +139,16 @@ export async function getMovimentosEstoque(tipoId: number): Promise<EpiEstoqueMo
     return await apiGet<EpiEstoqueMovimento[]>(`/epi/tipos/${tipoId}/movimentos`);
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao carregar histórico de estoque");
+  }
+}
+
+/** Histórico de trocas de CA desse tipo — foto do instante da troca, não um
+ * saldo de lote ao vivo (ver EpiCaHistorico). */
+export async function getCaHistorico(tipoId: number): Promise<EpiCaHistorico[]> {
+  try {
+    return await apiGet<EpiCaHistorico[]>(`/epi/tipos/${tipoId}/ca-historico`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao carregar histórico de CA");
   }
 }
 
