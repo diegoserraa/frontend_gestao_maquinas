@@ -16,6 +16,7 @@ import {
   atualizarFotoColaborador,
   createColaborador,
   getColaboradores,
+  getConformidade,
   getGrupos,
   updateColaborador,
 } from "@/modules/epi/epiService";
@@ -232,6 +233,20 @@ export default function Colaboradores() {
   const [importarAberto, setImportarAberto] = useState(false);
   const [filaFotosAberta, setFilaFotosAberta] = useState(false);
   const [entregaPara, setEntregaPara] = useState<Colaborador | null>(null);
+  const [tiposPreSelecao, setTiposPreSelecao] = useState<number[] | undefined>(undefined);
+
+  async function abrirEntrega(colaborador: Colaborador) {
+    // busca a conformidade ANTES de abrir: o modal só lê tiposParaPreSelecionar
+    // uma vez, no instante em que abre — chegar depois não adianta
+    let pendentes: number[] | undefined;
+    if (colaborador.grupo_id) {
+      const conformidade = await getConformidade(colaborador.id).catch(() => []);
+      const faltando = conformidade[0]?.itens.filter((i) => i.status !== "ok").map((i) => i.tipo_id) ?? [];
+      if (faltando.length > 0) pendentes = faltando;
+    }
+    setTiposPreSelecao(pendentes);
+    setEntregaPara(colaborador);
+  }
 
   const semFoto = useMemo(() => colaboradores.filter((c) => c.ativo && !c.foto_url), [colaboradores]);
 
@@ -348,7 +363,7 @@ export default function Colaboradores() {
                 {podeEntregar && c.ativo && (
                   <button
                     type="button"
-                    onClick={() => setEntregaPara(c)}
+                    onClick={() => abrirEntrega(c)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:border-blue-300"
                   >
                     <HardHat size={13} /> Entregar EPI
@@ -384,7 +399,12 @@ export default function Colaboradores() {
         pendentes={semFoto}
         onFotoSalva={(atualizado) => setColaboradores((prev) => prev.map((c) => (c.id === atualizado.id ? atualizado : c)))}
       />
-      <EntregaEpiModal open={!!entregaPara} onClose={() => setEntregaPara(null)} colaboradorInicial={entregaPara} />
+      <EntregaEpiModal
+        open={!!entregaPara}
+        onClose={() => setEntregaPara(null)}
+        colaboradorInicial={entregaPara}
+        tiposParaPreSelecionar={tiposPreSelecao}
+      />
     </div>
   );
 }
