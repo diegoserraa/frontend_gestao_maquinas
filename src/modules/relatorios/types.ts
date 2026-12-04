@@ -81,6 +81,7 @@ export type AlertaMonitoramentoItem = {
 
 export type InspecaoRelatorioItem = {
   id: number;
+  maquina_id: number;
   maquina_nome: string;
   setor_nome?: string | null;
   modelo_nome: string;

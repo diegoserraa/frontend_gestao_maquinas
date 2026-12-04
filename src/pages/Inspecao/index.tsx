@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList, Loader2, ChevronDown, ChevronUp, TriangleAlert, Wrench } from "lucide-react";
+import { ClipboardList, Loader2, ChevronDown, ChevronUp, TriangleAlert, Wrench, Cog, Rows3 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
+import { agruparPorMaquina } from "@/lib/agruparPorMaquina";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { getStatusStyle } from "@/modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
 import { abrirOsDaResposta, getInspecao, getInspecoes } from "@/modules/inspecao/inspecaoService";
@@ -182,6 +183,46 @@ function CardInspecao({ inspecao, podeAbrirOs }: { inspecao: Inspecao; podeAbrir
   );
 }
 
+function CardMaquina({ grupo, podeAbrirOs }: { grupo: { maquina_nome: string; itens: Inspecao[] }; podeAbrirOs: boolean }) {
+  const [aberto, setAberto] = useState(false);
+  const totalReprovados = grupo.itens.reduce((soma, i) => soma + (i.total_reprovados ?? 0), 0);
+  const temReprovados = totalReprovados > 0;
+  const ultima = grupo.itens[0];
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <button type="button" onClick={() => setAberto((v) => !v)} className="flex w-full items-center justify-between gap-3 p-3.5 text-left">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-lg",
+              temReprovados ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+            )}
+          >
+            {temReprovados ? <TriangleAlert size={16} /> : <Cog size={16} />}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-slate-800">{grupo.maquina_nome}</p>
+            <p className="truncate text-xs text-slate-500">
+              {grupo.itens.length} inspeção{grupo.itens.length === 1 ? "" : "ões"} no período · última em {formatarData(ultima.criado_em)}
+              {temReprovados && ` · ${totalReprovados} reprovado(s) no total`}
+            </p>
+          </div>
+        </div>
+        {aberto ? <ChevronUp size={16} className="shrink-0 text-slate-400" /> : <ChevronDown size={16} className="shrink-0 text-slate-400" />}
+      </button>
+
+      {aberto && (
+        <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/60 p-3">
+          {grupo.itens.map((i) => (
+            <CardInspecao key={i.id} inspecao={i} podeAbrirOs={podeAbrirOs} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Histórico de inspeções realizadas — lista + detalhe de cada checklist
  * preenchido, com botão pra abrir O.S. em cima de um item reprovado. */
 export default function InspecaoHistorico() {
@@ -191,6 +232,10 @@ export default function InspecaoHistorico() {
   const [inspecoes, setInspecoes] = useState<Inspecao[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [soReprovadas, setSoReprovadas] = useState(false);
+  // "por máquina" é o padrão: a mesma máquina costuma aparecer várias vezes
+  // seguidas numa lista só cronológica (reinspeção no mesmo dia, por
+  // exemplo), o que dificulta ver o histórico de UMA máquina específica.
+  const [visao, setVisao] = useState<"maquina" | "cronologico">("maquina");
 
   async function carregar() {
     setCarregando(true);
@@ -212,20 +257,48 @@ export default function InspecaoHistorico() {
     [inspecoes, soReprovadas]
   );
 
+  const porMaquina = useMemo(() => agruparPorMaquina(filtradas), [filtradas]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">Inspeções de segurança já realizadas, mais recentes primeiro.</p>
-        <button
-          type="button"
-          onClick={() => setSoReprovadas((v) => !v)}
-          className={cn(
-            "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-            soReprovadas ? "bg-red-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-          )}
-        >
-          Só com reprovados
-        </button>
+        <p className="text-xs text-slate-500">
+          {visao === "maquina" ? "Inspeções de segurança agrupadas por máquina." : "Inspeções de segurança já realizadas, mais recentes primeiro."}
+        </p>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setVisao("maquina")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                visao === "maquina" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
+              )}
+            >
+              <Cog size={13} /> Por máquina
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisao("cronologico")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                visao === "cronologico" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
+              )}
+            >
+              <Rows3 size={13} /> Cronológico
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSoReprovadas((v) => !v)}
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              soReprovadas ? "bg-red-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+            )}
+          >
+            Só com reprovados
+          </button>
+        </div>
       </div>
 
       {carregando ? (
@@ -237,6 +310,12 @@ export default function InspecaoHistorico() {
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
           <ClipboardList size={26} />
           <p className="text-sm">Nenhuma inspeção encontrada.</p>
+        </div>
+      ) : visao === "maquina" ? (
+        <div className="space-y-2.5">
+          {porMaquina.map((grupo) => (
+            <CardMaquina key={grupo.maquina_id} grupo={grupo} podeAbrirOs={podeAbrirOs} />
+          ))}
         </div>
       ) : (
         <div className="space-y-2.5">
