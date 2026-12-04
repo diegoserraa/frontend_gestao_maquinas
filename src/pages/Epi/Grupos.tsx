@@ -75,18 +75,20 @@ function GrupoModal({ grupo, onClose, onSalvo }: { grupo: EpiGrupo | "novo" | nu
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/40 px-4 py-4 sm:px-6">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nome *</label>
-            <Input value={dados.nome} onChange={(e) => setDados((d) => ({ ...d, nome: e.target.value }))} className="h-10 bg-white" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Descrição</label>
-            <Input
-              value={dados.descricao ?? ""}
-              onChange={(e) => setDados((d) => ({ ...d, descricao: e.target.value }))}
-              placeholder="Ex.: atividade com exposição a ruído e centelhas"
-              className="h-10 bg-white"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nome *</label>
+              <Input value={dados.nome} onChange={(e) => setDados((d) => ({ ...d, nome: e.target.value }))} className="h-10 bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Descrição</label>
+              <Input
+                value={dados.descricao ?? ""}
+                onChange={(e) => setDados((d) => ({ ...d, descricao: e.target.value }))}
+                placeholder="Ex.: ruído e centelhas"
+                className="h-10 bg-white"
+              />
+            </div>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">EPIs obrigatórios pra esse grupo *</label>

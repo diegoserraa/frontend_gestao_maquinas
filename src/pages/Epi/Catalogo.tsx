@@ -88,13 +88,20 @@ function TipoModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | "novo" | null; 
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/40 px-4 py-4 sm:px-6">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nome *</label>
-            <Input value={dados.nome} onChange={(e) => setDados((d) => ({ ...d, nome: e.target.value }))} className="h-10 bg-white" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">CA (Certificado de Aprovação)</label>
-            <Input value={dados.ca ?? ""} onChange={(e) => setDados((d) => ({ ...d, ca: e.target.value }))} className="h-10 bg-white" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nome *</label>
+              <Input value={dados.nome} onChange={(e) => setDados((d) => ({ ...d, nome: e.target.value }))} className="h-10 bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">CA</label>
+              <Input
+                value={dados.ca ?? ""}
+                onChange={(e) => setDados((d) => ({ ...d, ca: e.target.value }))}
+                placeholder="Certificado de Aprovação"
+                className="h-10 bg-white"
+              />
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -228,18 +235,20 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quantidade *</label>
-            <Input type="number" min={1} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className="h-10 bg-white" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Motivo (opcional)</label>
-            <Input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              placeholder={movimento === "entrada" ? "Ex.: compra, reposição do fornecedor" : "Ex.: perda, avaria, correção de contagem"}
-              className="h-10 bg-white"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quantidade *</label>
+              <Input type="number" min={1} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className="h-10 bg-white" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Motivo (opcional)</label>
+              <Input
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                placeholder={movimento === "entrada" ? "Ex.: compra, reposição" : "Ex.: perda, avaria"}
+                className="h-10 bg-white"
+              />
+            </div>
           </div>
 
           <div className="border-t border-slate-200 pt-3">

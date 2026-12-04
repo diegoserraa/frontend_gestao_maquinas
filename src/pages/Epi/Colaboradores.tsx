@@ -163,21 +163,25 @@ function ColaboradorModal({
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nome *</label>
             <Input value={dados.nome} onChange={(e) => setDados((d) => ({ ...d, nome: e.target.value }))} className="h-10 bg-white" />
           </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Matrícula</label>
-            <Input value={dados.matricula ?? ""} onChange={(e) => setDados((d) => ({ ...d, matricula: e.target.value }))} className="h-10 bg-white" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Matrícula</label>
+              <Input value={dados.matricula ?? ""} onChange={(e) => setDados((d) => ({ ...d, matricula: e.target.value }))} className="h-10 bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cargo</label>
+              <Input value={dados.cargo ?? ""} onChange={(e) => setDados((d) => ({ ...d, cargo: e.target.value }))} className="h-10 bg-white" />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cargo</label>
-            <Input value={dados.cargo ?? ""} onChange={(e) => setDados((d) => ({ ...d, cargo: e.target.value }))} className="h-10 bg-white" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Setor</label>
-            <Input value={dados.setor ?? ""} onChange={(e) => setDados((d) => ({ ...d, setor: e.target.value }))} className="h-10 bg-white" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Data de admissão</label>
-            <DateInput value={dados.data_admissao ?? ""} onChange={(value) => setDados((d) => ({ ...d, data_admissao: value }))} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Setor</label>
+              <Input value={dados.setor ?? ""} onChange={(e) => setDados((d) => ({ ...d, setor: e.target.value }))} className="h-10 bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Data de admissão</label>
+              <DateInput value={dados.data_admissao ?? ""} onChange={(value) => setDados((d) => ({ ...d, data_admissao: value }))} />
+            </div>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Grupo (GHE)</label>
