@@ -45,6 +45,7 @@ export type Inspecao = {
   id: number;
   maquina_id: number;
   maquina_nome: string;
+  empresa_nome?: string | null;
   setor_nome?: string | null;
   modelo_id: number | null;
   modelo_nome: string;
