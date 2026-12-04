@@ -44,7 +44,6 @@ export default function ColaboradorPerfil() {
   const [baixandoTudo, setBaixandoTudo] = useState(false);
   const [baixandoFichaId, setBaixandoFichaId] = useState<number | null>(null);
   const [entregaAberta, setEntregaAberta] = useState(false);
-  const [resolvendoPendencia, setResolvendoPendencia] = useState(false);
 
   // mostrarCarregando=false é usado pra recarregar em silêncio depois de uma
   // entrega (onRegistrada) — a página tem um "if (carregando) return
@@ -83,8 +82,10 @@ export default function ColaboradorPerfil() {
   const atuais = useMemo(() => itensAtuais(entregas), [entregas]);
   const idsAtuais = useMemo(() => new Set(atuais.map((i) => i.id)), [atuais]);
 
-  // o que falta/venceu segundo o GHE — usado pra pré-marcar o wizard quando
-  // a pessoa clica em "Resolver pendência" em vez de "Entregar EPI" genérico
+  // o que falta/venceu segundo o GHE — pré-marcado automaticamente em
+  // QUALQUER entrega (botão "Entregar EPI" ou "Resolver pendência", não tem
+  // mais diferença de comportamento entre os dois), pra não exigir que a
+  // pessoa lembre de cabeça o que o grupo do colaborador exige
   const tiposPendentes = useMemo(
     () => conformidade?.itens.filter((i) => i.status !== "ok").map((i) => i.tipo_id) ?? [],
     [conformidade]
@@ -181,10 +182,7 @@ export default function ColaboradorPerfil() {
             {podeEntregar && colaborador.ativo && (
               <button
                 type="button"
-                onClick={() => {
-                  setResolvendoPendencia(false);
-                  setEntregaAberta(true);
-                }}
+                onClick={() => setEntregaAberta(true)}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:border-blue-300 sm:w-auto"
               >
                 <HardHat size={14} /> Entregar EPI
@@ -246,10 +244,7 @@ export default function ColaboradorPerfil() {
                 {podeEntregar && colaborador.ativo && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setResolvendoPendencia(true);
-                      setEntregaAberta(true);
-                    }}
+                    onClick={() => setEntregaAberta(true)}
                     className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
                   >
                     Resolver pendência
@@ -317,7 +312,7 @@ export default function ColaboradorPerfil() {
         open={entregaAberta}
         onClose={() => setEntregaAberta(false)}
         colaboradorInicial={colaborador}
-        tiposParaPreSelecionar={resolvendoPendencia ? tiposPendentes : undefined}
+        tiposParaPreSelecionar={tiposPendentes.length > 0 ? tiposPendentes : undefined}
         onRegistrada={() => carregar(false)}
       />
     </div>
