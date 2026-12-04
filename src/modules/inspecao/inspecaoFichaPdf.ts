@@ -44,7 +44,7 @@ const ROTULO_RESPOSTA: Record<RespostaInspecao, { label: string; cor: [number, n
   nao_se_aplica: { label: "N/A", cor: COR_NA },
 };
 
-function cabecalho(doc: Doc) {
+function cabecalho(doc: Doc, identificacao?: string) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(13);
   doc.setTextColor(...COR_MARCA);
@@ -58,9 +58,19 @@ function cabecalho(doc: Doc) {
   doc.setTextColor(...COR_APOIO);
   doc.text(`Impresso em ${formatDateTime(new Date().toISOString())}`, MARGEM + LARGURA_UTIL, 18, { align: "right" });
 
+  // nas páginas seguintes (a 1ª já tem o título grande com o nome da
+  // máquina) — sem isso, folheando só a página 2+ não dava pra saber de
+  // qual máquina era aquela ficha
+  if (identificacao) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...COR_TEXTO);
+    doc.text(identificacao, MARGEM, 27);
+  }
+
   doc.setDrawColor(...COR_BORDA);
   doc.setLineWidth(0.3);
-  doc.line(MARGEM, 23, MARGEM + LARGURA_UTIL, 23);
+  doc.line(MARGEM, identificacao ? 31 : 23, MARGEM + LARGURA_UTIL, identificacao ? 31 : 23);
 }
 
 function rodape(doc: Doc) {
@@ -118,16 +128,18 @@ function grade(doc: Doc, y: number, linhas: [CampoGrade, CampoGrade][]): number 
   return y + alturaTotal;
 }
 
-/** Quebra de página — reaplica o cabeçalho de marca E o cabeçalho da tabela
- * de itens, pra qualquer página continuar parecendo o mesmo formulário. */
-function novaPagina(doc: Doc): number {
+/** Quebra de página — reaplica o cabeçalho de marca (com a identificação da
+ * máquina, já que o título grande só existe na 1ª página) E o cabeçalho da
+ * tabela de itens, pra qualquer página continuar parecendo o mesmo
+ * formulário, mesmo se for consultada solta. */
+function novaPagina(doc: Doc, identificacao: string): number {
   doc.addPage();
-  cabecalho(doc);
-  return cabecalhoTabela(doc, 30);
+  cabecalho(doc, identificacao);
+  return cabecalhoTabela(doc, 37);
 }
 
-function garantirEspaco(doc: Doc, y: number, necessario: number): number {
-  return y + necessario > LIMITE_Y ? novaPagina(doc) : y;
+function garantirEspaco(doc: Doc, y: number, necessario: number, identificacao: string): number {
+  return y + necessario > LIMITE_Y ? novaPagina(doc, identificacao) : y;
 }
 
 function cabecalhoTabela(doc: Doc, y: number): number {
@@ -142,6 +154,13 @@ function cabecalhoTabela(doc: Doc, y: number): number {
   doc.text("ITEM VERIFICADO", COL_PERGUNTA_X + 1.5, y + 4.8);
   doc.text("STATUS", COL_STATUS_X + COL_STATUS_W / 2, y + 4.8, { align: "center" });
   doc.text("OBSERVAÇÃO / AÇÃO CORRETIVA", COL_OBS_X + 1.5, y + 4.8);
+
+  // bordas laterais da própria faixa — sem isso a tabela ficava "aberta" nas
+  // pontas, só com divisórias internas e linha de baixo em cada linha
+  doc.setDrawColor(...COR_BORDA);
+  doc.setLineWidth(0.3);
+  doc.line(MARGEM, y, MARGEM, y + altura);
+  doc.line(MARGEM + LARGURA_UTIL, y, MARGEM + LARGURA_UTIL, y + altura);
 
   return y + altura;
 }
@@ -170,7 +189,14 @@ function textoAcaoCorretiva(resposta: InspecaoResposta): string {
   return partes.length ? partes.join(" ") : "-";
 }
 
-function desenharLinhaItem(doc: Doc, yInicial: number, numero: number, resposta: InspecaoResposta, zebra: boolean): number {
+function desenharLinhaItem(
+  doc: Doc,
+  yInicial: number,
+  numero: number,
+  resposta: InspecaoResposta,
+  zebra: boolean,
+  identificacao: string
+): number {
   const estilo = ROTULO_RESPOSTA[resposta.resposta];
   const linhasPergunta = doc.splitTextToSize(resposta.pergunta, COL_PERGUNTA_W - 4) as string[];
   const textoObs = textoAcaoCorretiva(resposta);
@@ -179,7 +205,7 @@ function desenharLinhaItem(doc: Doc, yInicial: number, numero: number, resposta:
   const linhasConteudo = Math.max(linhasPergunta.length, linhasObs.length, 1);
   const altura = Math.max(linhasConteudo * 4.2 + 4, 10);
 
-  let y = garantirEspaco(doc, yInicial, altura);
+  let y = garantirEspaco(doc, yInicial, altura, identificacao);
   // se quebrou de página, o zebra do bloco seguinte recomeça (cosmético, sem
   // efeito funcional) — aceitável pela simplicidade
 
@@ -210,7 +236,7 @@ function desenharLinhaItem(doc: Doc, yInicial: number, numero: number, resposta:
   doc.setDrawColor(...COR_BORDA);
   doc.setLineWidth(0.2);
   doc.line(MARGEM, yFim, MARGEM + LARGURA_UTIL, yFim);
-  [COL_PERGUNTA_X, COL_STATUS_X, COL_OBS_X].forEach((x) => doc.line(x, y, x, yFim));
+  [MARGEM, COL_PERGUNTA_X, COL_STATUS_X, COL_OBS_X, MARGEM + LARGURA_UTIL].forEach((x) => doc.line(x, y, x, yFim));
 
   return yFim;
 }
@@ -222,6 +248,7 @@ export async function gerarPdfInspecao(inspecao: Inspecao): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
   doc.setProperties({ title: `Inspeção #${inspecao.id} — ${inspecao.maquina_nome}` });
+  const identificacao = `${inspecao.maquina_nome} · Inspeção #${inspecao.id}`;
 
   cabecalho(doc);
 
@@ -262,12 +289,12 @@ export async function gerarPdfInspecao(inspecao: Inspecao): Promise<Blob> {
 
   y = cabecalhoTabela(doc, y);
   respostas.forEach((resposta, i) => {
-    y = desenharLinhaItem(doc, y, i + 1, resposta, i % 2 === 1);
+    y = desenharLinhaItem(doc, y, i + 1, resposta, i % 2 === 1, identificacao);
   });
 
   // assinaturas — caixas com borda, mais perto do formulário de referência
   // do que duas linhas soltas
-  y = garantirEspaco(doc, y, 30);
+  y = garantirEspaco(doc, y, 30, identificacao);
   y += 8;
   const metade = LARGURA_UTIL / 2;
   const alturaCaixa = 20;
