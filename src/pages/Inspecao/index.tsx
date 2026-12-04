@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList, Loader2, ChevronDown, ChevronUp, TriangleAlert, Wrench, Cog, Rows3 } from "lucide-react";
+import { ClipboardList, Download, Loader2, ChevronDown, ChevronUp, TriangleAlert, Wrench, Cog, Rows3 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
+import { baixarArquivo } from "@/lib/baixarArquivo";
 import { agruparPorMaquina } from "@/lib/agruparPorMaquina";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { getStatusStyle } from "@/modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
 import { abrirOsDaResposta, getInspecao, getInspecoes } from "@/modules/inspecao/inspecaoService";
+import { gerarPdfInspecao } from "@/modules/inspecao/inspecaoFichaPdf";
 import type { Inspecao, InspecaoResposta } from "@/modules/inspecao/inspecaoTypes";
 
 const ROTULO_RESPOSTA: Record<string, { label: string; className: string }> = {
@@ -116,6 +118,14 @@ function CardInspecao({ inspecao, podeAbrirOs }: { inspecao: Inspecao; podeAbrir
   const [aberto, setAberto] = useState(false);
   const [detalhe, setDetalhe] = useState<Inspecao | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [baixando, setBaixando] = useState(false);
+
+  async function carregarDetalhe(): Promise<Inspecao> {
+    if (detalhe) return detalhe;
+    const carregado = await getInspecao(inspecao.id);
+    setDetalhe(carregado);
+    return carregado;
+  }
 
   async function alternar() {
     if (aberto) {
@@ -126,7 +136,7 @@ function CardInspecao({ inspecao, podeAbrirOs }: { inspecao: Inspecao; podeAbrir
     if (!detalhe) {
       setCarregando(true);
       try {
-        setDetalhe(await getInspecao(inspecao.id));
+        await carregarDetalhe();
       } catch (e) {
         notify.error(e instanceof Error ? e.message : "Erro ao carregar inspeção");
       } finally {
@@ -135,12 +145,26 @@ function CardInspecao({ inspecao, podeAbrirOs }: { inspecao: Inspecao; podeAbrir
     }
   }
 
+  async function baixarPdf(e: MouseEvent) {
+    e.stopPropagation();
+    setBaixando(true);
+    try {
+      const completa = await carregarDetalhe();
+      const pdf = await gerarPdfInspecao(completa);
+      baixarArquivo(pdf, `Inspecao-${inspecao.id}.pdf`);
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Erro ao gerar PDF");
+    } finally {
+      setBaixando(false);
+    }
+  }
+
   const temReprovados = (inspecao.total_reprovados ?? 0) > 0;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <button type="button" onClick={alternar} className="flex w-full items-center justify-between gap-3 p-3.5 text-left">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex w-full items-center justify-between gap-2 p-3.5">
+        <button type="button" onClick={alternar} className="flex min-w-0 flex-1 items-center gap-3 text-left">
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-lg",
@@ -156,9 +180,22 @@ function CardInspecao({ inspecao, podeAbrirOs }: { inspecao: Inspecao; podeAbrir
               {temReprovados && ` · ${inspecao.total_reprovados} reprovado(s)`}
             </p>
           </div>
+        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={baixarPdf}
+            disabled={baixando}
+            title="Baixar PDF da inspeção"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+          >
+            {baixando ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+          </button>
+          <button type="button" onClick={alternar} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+            {aberto ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
         </div>
-        {aberto ? <ChevronUp size={16} className="shrink-0 text-slate-400" /> : <ChevronDown size={16} className="shrink-0 text-slate-400" />}
-      </button>
+      </div>
 
       {aberto && (
         <div className="border-t border-slate-100 px-3.5 pb-3.5">

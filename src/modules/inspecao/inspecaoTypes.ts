@@ -34,6 +34,9 @@ export type InspecaoResposta = {
   ordem_servico_id: number | null;
   /** status atual da O.S. vinculada (ABERTA/ATRIBUIDA/EM_ANDAMENTO/PAUSADA/FINALIZADA/CANCELADA) */
   os_status?: string | null;
+  /** "o que foi feito" — só preenchido quando a O.S. vinculada já foi finalizada */
+  os_resolucao?: string | null;
+  os_data_resolucao?: string | null;
   /** foto(s) anexada(s) a esse item (normalmente 0 ou 1) */
   anexos?: { id: number; nome_arquivo: string; url_arquivo: string }[];
 };
@@ -42,9 +45,11 @@ export type Inspecao = {
   id: number;
   maquina_id: number;
   maquina_nome: string;
+  setor_nome?: string | null;
   modelo_id: number | null;
   modelo_nome: string;
   tecnico_id: number;
+  tecnico_nome?: string | null;
   criado_em: string;
   total_reprovados?: number;
   respostas?: InspecaoResposta[];
