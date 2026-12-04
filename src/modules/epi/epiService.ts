@@ -4,6 +4,7 @@ import type {
   ColaboradorImportacaoItem,
   ConformidadeColaborador,
   EpiEntrega,
+  EpiEstoqueMovimento,
   EpiGrupo,
   EpiRelatorio,
   EpiTipo,
@@ -12,6 +13,7 @@ import type {
   NovoEpiGrupo,
   NovoEpiTipo,
   ResultadoImportacao,
+  TipoMovimentoEstoque,
 } from "./epiTypes";
 
 // ---------- Colaboradores ----------
@@ -105,6 +107,27 @@ export async function alternarStatusTipo(id: number, ativo: boolean): Promise<Ep
     return await apiPatch<EpiTipo>(`/epi/tipos/${id}/status`, { ativo });
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao atualizar status do tipo de EPI");
+  }
+}
+
+export async function movimentarEstoque(
+  tipoId: number,
+  tipo_movimento: TipoMovimentoEstoque,
+  quantidade: number,
+  motivo?: string
+): Promise<EpiTipo> {
+  try {
+    return await apiPatch<EpiTipo>(`/epi/tipos/${tipoId}/estoque`, { tipo_movimento, quantidade, motivo });
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao movimentar estoque");
+  }
+}
+
+export async function getMovimentosEstoque(tipoId: number): Promise<EpiEstoqueMovimento[]> {
+  try {
+    return await apiGet<EpiEstoqueMovimento[]>(`/epi/tipos/${tipoId}/movimentos`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao carregar histórico de estoque");
   }
 }
 

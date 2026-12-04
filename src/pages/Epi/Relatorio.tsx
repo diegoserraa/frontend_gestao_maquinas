@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import {
   AlertTriangle,
   Ban,
+  Boxes,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
@@ -121,7 +122,7 @@ export default function Relatorio() {
     );
   }
 
-  const { conformidade, vencendoEm30Dias, caVencidoOuVencendo, colaboradoresSemGrupo, itensCancelados } = dados;
+  const { conformidade, vencendoEm30Dias, caVencidoOuVencendo, colaboradoresSemGrupo, itensCancelados, estoqueBaixo } = dados;
 
   return (
     <div className="space-y-4">
@@ -131,7 +132,7 @@ export default function Relatorio() {
       </p>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <KpiCard
           icone={ShieldAlert}
           titulo="Conformidade geral"
@@ -151,6 +152,7 @@ export default function Relatorio() {
           tom={caVencidoOuVencendo.some((c) => c.status === "vencido") ? "ruim" : caVencidoOuVencendo.length > 0 ? "alerta" : "bom"}
         />
         <KpiCard icone={UsersRound} titulo="Sem grupo (GHE)" valor={colaboradoresSemGrupo} tom={colaboradoresSemGrupo > 0 ? "alerta" : "bom"} />
+        <KpiCard icone={Boxes} titulo="Estoque baixo" valor={estoqueBaixo.length} tom={estoqueBaixo.length > 0 ? "ruim" : "bom"} />
       </div>
 
       {/* Entregas por mês */}
@@ -279,9 +281,31 @@ export default function Relatorio() {
             </div>
           )}
         </Secao>
+
+        {/* Estoque baixo */}
+        <Secao titulo="Estoque baixo no catálogo" icone={Boxes}>
+          {estoqueBaixo.length === 0 ? (
+            <Vazio texto="Nenhum tipo com estoque mínimo configurado abaixo do teto." />
+          ) : (
+            <div className="space-y-1">
+              {estoqueBaixo.map((e) => (
+                <div key={e.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-2 first:border-t-0">
+                  <p className="truncate text-xs font-medium text-slate-700">{e.tipo_nome}</p>
+                  <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                    {e.estoque_atual} / mínimo {e.estoque_minimo}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Secao>
       </div>
 
-      {conformidade.percentual === 100 && vencendoEm30Dias.length === 0 && caVencidoOuVencendo.length === 0 && colaboradoresSemGrupo === 0 && (
+      {conformidade.percentual === 100 &&
+        vencendoEm30Dias.length === 0 &&
+        caVencidoOuVencendo.length === 0 &&
+        colaboradoresSemGrupo === 0 &&
+        estoqueBaixo.length === 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-700">
           <CheckCircle2 size={18} />
           <p className="text-sm font-medium">Tudo em dia — nenhuma pendência encontrada no momento.</p>

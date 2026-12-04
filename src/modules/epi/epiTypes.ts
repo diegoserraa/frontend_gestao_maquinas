@@ -43,6 +43,10 @@ export type EpiTipo = {
   validade_ca: string | null;
   vida_util_dias: number | null;
   ativo: boolean;
+  /** quantidade em mãos no almoxarifado */
+  estoque_atual: number;
+  /** teto mínimo opcional — abaixo disso vira alerta no Relatório */
+  estoque_minimo: number | null;
 };
 
 export type NovoEpiTipo = {
@@ -50,6 +54,19 @@ export type NovoEpiTipo = {
   ca?: string;
   validade_ca?: string;
   vida_util_dias?: number;
+  estoque_minimo?: number;
+};
+
+export type TipoMovimentoEstoque = "entrada" | "saida";
+
+export type EpiEstoqueMovimento = {
+  id: number;
+  tipo_movimento: TipoMovimentoEstoque;
+  quantidade: number;
+  motivo: string | null;
+  entrega_item_id: number | null;
+  criado_por_nome: string | null;
+  criado_em: string;
 };
 
 export type MotivoEntregaEpi = "entrega_inicial" | "troca_desgaste" | "perda" | "reposicao" | "outro";
@@ -173,4 +190,5 @@ export type EpiRelatorio = {
     total: number;
     recentes: { colaborador_nome: string; tipo_nome: string; cancelada_em: string; cancelada_motivo: string | null }[];
   };
+  estoqueBaixo: { tipo_id: number; tipo_nome: string; estoque_atual: number; estoque_minimo: number }[];
 };
