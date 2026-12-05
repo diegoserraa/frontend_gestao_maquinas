@@ -97,7 +97,7 @@ function celula(doc: Doc, x: number, y: number, largura: number, altura: number,
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(...corValor);
-  const linhas = doc.splitTextToSize(valor || "-", largura - 6) as string[];
+  const linhas = doc.splitTextToSize(valor || "-", largura - 10) as string[];
   doc.text(linhas.slice(0, 2), x + 3, y + 9.5, { lineHeightFactor: 1.2 });
   void altura;
 }
@@ -198,9 +198,13 @@ function desenharLinhaItem(
   identificacao: string
 ): number {
   const estilo = ROTULO_RESPOSTA[resposta.resposta];
-  const linhasPergunta = doc.splitTextToSize(resposta.pergunta, COL_PERGUNTA_W - 4) as string[];
+  // a largura de quebra precisa descontar o recuo inicial do texto (+1.5, ver
+  // abaixo) E sobrar uma folga antes da linha divisória — só -4 deixava a
+  // margem curta demais pra algumas fontes/combinações de caractere, com a
+  // última palavra encostando ou passando por cima da borda da coluna
+  const linhasPergunta = doc.splitTextToSize(resposta.pergunta, COL_PERGUNTA_W - 9) as string[];
   const textoObs = textoAcaoCorretiva(resposta);
-  const linhasObs = doc.splitTextToSize(textoObs, COL_OBS_W - 4) as string[];
+  const linhasObs = doc.splitTextToSize(textoObs, COL_OBS_W - 7) as string[];
 
   const linhasConteudo = Math.max(linhasPergunta.length, linhasObs.length, 1);
   const altura = Math.max(linhasConteudo * 4.2 + 4, 10);
