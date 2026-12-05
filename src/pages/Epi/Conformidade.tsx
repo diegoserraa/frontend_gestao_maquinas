@@ -6,7 +6,26 @@ import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 import { getConformidade } from "@/modules/epi/epiService";
 import { ChipConformidade } from "@/components/epi/ChipConformidade";
+import { iniciais } from "@/modules/permissoes/permissoesBusca";
 import type { ConformidadeColaborador } from "@/modules/epi/epiTypes";
+
+/** Gradiente determinístico (mesmo nome sempre cai na mesma cor) — evita que
+ * toda lista vire uma parede de blue-600/indigo-600 repetido, sem virar uma
+ * sopa de cores aleatória a cada render. */
+const GRADIENTES_AVATAR = [
+  "from-blue-600 to-indigo-600",
+  "from-violet-600 to-fuchsia-600",
+  "from-teal-600 to-emerald-600",
+  "from-amber-500 to-orange-600",
+  "from-rose-600 to-pink-600",
+  "from-cyan-600 to-blue-600",
+];
+
+function gradienteDe(nome: string): string {
+  let soma = 0;
+  for (let i = 0; i < nome.length; i++) soma += nome.charCodeAt(i);
+  return GRADIENTES_AVATAR[soma % GRADIENTES_AVATAR.length];
+}
 
 export default function Conformidade() {
   const navigate = useNavigate();
@@ -53,27 +72,56 @@ export default function Conformidade() {
       </p>
 
       {!carregando && registros.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-slate-400">
-              <ShieldAlert size={15} />
-              <span className="text-xs font-medium">Avaliados</span>
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="grid grid-cols-3 divide-x divide-slate-100">
+            <div className="flex items-center gap-3 p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+                <ShieldAlert size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-400">Avaliados</p>
+                <p className="text-2xl font-bold leading-tight text-slate-900">{resumo.total}</p>
+              </div>
             </div>
-            <p className="mt-1.5 text-2xl font-bold text-slate-900">{resumo.total}</p>
+            <div className="flex items-center gap-3 p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-400">Completos</p>
+                <p className="text-2xl font-bold leading-tight text-emerald-600">{resumo.completos}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 p-4">
+              <span
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                  resumo.pendentes > 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-400"
+                )}
+              >
+                <AlertTriangle size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-400">Com pendência</p>
+                <p className={cn("text-2xl font-bold leading-tight", resumo.pendentes > 0 ? "text-red-600" : "text-slate-900")}>
+                  {resumo.pendentes}
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-emerald-500">
-              <CheckCircle2 size={15} />
-              <span className="text-xs font-medium">Completos</span>
+
+          {/* barra de conformidade geral — visão rápida do "saúde do mês" sem
+              precisar somar os três cards de cabeça */}
+          <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+            <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${resumo.total ? (resumo.completos / resumo.total) * 100 : 0}%` }}
+              />
             </div>
-            <p className="mt-1.5 text-2xl font-bold text-emerald-600">{resumo.completos}</p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className={cn("flex items-center gap-2", resumo.pendentes > 0 ? "text-red-400" : "text-slate-400")}>
-              <AlertTriangle size={15} />
-              <span className="text-xs font-medium">Com pendência</span>
-            </div>
-            <p className={cn("mt-1.5 text-2xl font-bold", resumo.pendentes > 0 ? "text-red-600" : "text-slate-900")}>{resumo.pendentes}</p>
+            <span className="shrink-0 text-xs font-semibold text-slate-500">
+              {resumo.total ? Math.round((resumo.completos / resumo.total) * 100) : 0}% em conformidade
+            </span>
           </div>
         </div>
       )}
@@ -85,7 +133,7 @@ export default function Conformidade() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por colaborador, matrícula ou grupo"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none transition-shadow focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
           />
         </div>
         <button
@@ -119,33 +167,51 @@ export default function Conformidade() {
           <p className="text-sm">Nenhum colaborador encontrado.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {filtrados.map((r) => (
             <button
               key={r.colaborador_id}
               type="button"
               onClick={() => navigate(`/epi/colaboradores/${r.colaborador_id}`)}
-              className="flex w-full flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm hover:border-blue-300 sm:flex-row sm:items-center sm:justify-between"
+              className="group relative flex w-full flex-col gap-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 pl-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-medium text-slate-800">{r.colaborador_nome}</p>
-                  {r.completo ? (
-                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Completo</span>
-                  ) : (
-                    <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">Pendência</span>
+              <span
+                className={cn(
+                  "absolute inset-y-0 left-0 w-1.5",
+                  r.completo ? "bg-emerald-400" : "bg-red-400"
+                )}
+              />
+
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-xs font-semibold text-white shadow-sm",
+                    gradienteDe(r.colaborador_nome)
                   )}
-                </div>
-                <p className="truncate text-xs text-slate-500">
-                  {[r.matricula ? `Matrícula ${r.matricula}` : null, r.grupo_nome].filter(Boolean).join(" · ")}
-                </p>
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {r.itens.map((i) => (
-                    <ChipConformidade key={i.tipo_id} tipo_nome={i.tipo_nome} status={i.status} />
-                  ))}
+                >
+                  {iniciais(r.colaborador_nome)}
+                </span>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-800">{r.colaborador_nome}</p>
+                    {r.completo ? (
+                      <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Completo</span>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">Pendência</span>
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-slate-500">
+                    {[r.matricula ? `Matrícula ${r.matricula}` : null, r.grupo_nome].filter(Boolean).join(" · ")}
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {r.itens.map((i) => (
+                      <ChipConformidade key={i.tipo_id} tipo_nome={i.tipo_nome} status={i.status} />
+                    ))}
+                  </div>
                 </div>
               </div>
-              <ChevronRight size={16} className="hidden shrink-0 text-slate-300 sm:block" />
+              <ChevronRight size={16} className="hidden shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-400 sm:block" />
             </button>
           ))}
         </div>
