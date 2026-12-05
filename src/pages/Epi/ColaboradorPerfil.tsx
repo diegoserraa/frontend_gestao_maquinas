@@ -202,28 +202,32 @@ export default function ColaboradorPerfil() {
         </div>
       </div>
 
-      {/* Resumo rápido */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-400">
-            <ShieldCheck size={15} />
-            <span className="text-xs font-medium">Itens em mãos</span>
+      {/* Resumo rápido — ícone em cima e texto centralizado no mobile (nada
+          de truncar "04 de dez..." sem dar pra ler), vira linha normal a
+          partir do sm, mesmo padrão já usado em Epi/Conformidade.tsx */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm sm:flex-row sm:items-center sm:gap-2 sm:p-4 sm:text-left">
+          <div className="flex items-center gap-1.5 text-slate-400 sm:flex-col sm:items-start sm:gap-0">
+            <ShieldCheck size={15} className="shrink-0" />
+            <span className="text-[11px] font-medium leading-tight sm:text-xs">Itens em mãos</span>
           </div>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">{stats.itensEmMaos}</p>
+          <p className="text-xl font-bold leading-tight text-slate-900 sm:mt-1.5 sm:text-2xl">{stats.itensEmMaos}</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className={cn("flex items-center gap-2", stats.vencidos > 0 ? "text-red-400" : "text-slate-400")}>
-            <AlertTriangle size={15} />
-            <span className="text-xs font-medium">Vencidos</span>
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm sm:flex-row sm:items-center sm:gap-2 sm:p-4 sm:text-left">
+          <div className={cn("flex items-center gap-1.5 sm:flex-col sm:items-start sm:gap-0", stats.vencidos > 0 ? "text-red-400" : "text-slate-400")}>
+            <AlertTriangle size={15} className="shrink-0" />
+            <span className="text-[11px] font-medium leading-tight sm:text-xs">Vencidos</span>
           </div>
-          <p className={cn("mt-1.5 text-2xl font-bold", stats.vencidos > 0 ? "text-red-600" : "text-slate-900")}>{stats.vencidos}</p>
+          <p className={cn("text-xl font-bold leading-tight sm:mt-1.5 sm:text-2xl", stats.vencidos > 0 ? "text-red-600" : "text-slate-900")}>
+            {stats.vencidos}
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Clock size={15} />
-            <span className="text-xs font-medium">Última entrega</span>
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm sm:flex-row sm:items-center sm:gap-2 sm:p-4 sm:text-left">
+          <div className="flex items-center gap-1.5 text-slate-400 sm:flex-col sm:items-start sm:gap-0">
+            <Clock size={15} className="shrink-0" />
+            <span className="text-[11px] font-medium leading-tight sm:text-xs">Última entrega</span>
           </div>
-          <p className="mt-1.5 truncate text-lg font-bold text-slate-900">{stats.ultima ? formatarData(stats.ultima) : "-"}</p>
+          <p className="text-sm font-bold leading-tight text-slate-900 sm:mt-1.5 sm:text-lg">{stats.ultima ? formatarData(stats.ultima) : "-"}</p>
         </div>
       </div>
 
@@ -245,7 +249,7 @@ export default function ColaboradorPerfil() {
                   <button
                     type="button"
                     onClick={() => setEntregaAberta(true)}
-                    className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+                    className="hidden rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700 sm:inline-flex sm:items-center"
                   >
                     Resolver pendência
                   </button>
@@ -253,6 +257,20 @@ export default function ColaboradorPerfil() {
               </div>
             )}
           </div>
+
+          {/* no mobile a versão de cima (espremida ao lado do badge) vira só
+              o badge; o botão de ação ganha a linha toda e mais destaque,
+              pra não passar batido numa tela pequena */}
+          {!conformidade.completo && podeEntregar && colaborador.ativo && (
+            <button
+              type="button"
+              onClick={() => setEntregaAberta(true)}
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-red-200 sm:hidden"
+            >
+              <AlertTriangle size={16} /> Resolver pendência
+            </button>
+          )}
+
           <div className="mt-2 flex flex-wrap gap-1.5">
             {conformidade.itens.map((i) => (
               <ChipConformidade key={i.tipo_id} tipo_nome={i.tipo_nome} status={i.status} />
