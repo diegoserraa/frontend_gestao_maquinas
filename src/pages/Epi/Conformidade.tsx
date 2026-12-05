@@ -77,41 +77,41 @@ export default function Conformidade() {
               DashboardGestorParts.tsx): um card por métrica, ícone em caixa
               colorida + rótulo + número, com leve elevação — em vez de um
               bloco só dividido por linhas internas */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:size-11">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:text-left">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:size-11">
                 <ShieldAlert size={18} />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs text-slate-500">Avaliados</p>
+                <p className="text-[11px] leading-tight text-slate-500 sm:text-xs">Avaliados</p>
                 <p className="text-lg font-bold leading-tight text-slate-800 sm:text-2xl">{resumo.total}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 sm:size-11">
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:text-left">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 sm:size-11">
                 <CheckCircle2 size={18} />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs text-slate-500">Completos</p>
+                <p className="text-[11px] leading-tight text-slate-500 sm:text-xs">Completos</p>
                 <p className="text-lg font-bold leading-tight text-slate-800 sm:text-2xl">{resumo.completos}</p>
               </div>
             </div>
             <div
               className={cn(
-                "flex items-center gap-3 rounded-xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+                "flex flex-col items-center gap-1.5 rounded-xl border bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:text-left",
                 resumo.pendentes > 0 ? "border-rose-200 ring-1 ring-rose-100" : "border-slate-200"
               )}
             >
               <span
                 className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11",
+                  "flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-11",
                   resumo.pendentes > 0 ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"
                 )}
               >
                 <AlertTriangle size={18} />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs text-slate-500">Com pendência</p>
+                <p className="text-[11px] leading-tight text-slate-500 sm:text-xs">Com pendência</p>
                 <p className={cn("text-lg font-bold leading-tight sm:text-2xl", resumo.pendentes > 0 ? "text-rose-600" : "text-slate-800")}>
                   {resumo.pendentes}
                 </p>
