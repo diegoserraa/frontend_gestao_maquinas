@@ -167,6 +167,7 @@ export type ConformidadeColaborador = {
   colaborador_id: number;
   colaborador_nome: string;
   matricula: string | null;
+  foto_url: string | null;
   grupo_id: number;
   grupo_nome: string;
   itens: ItemConformidade[];

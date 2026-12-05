@@ -192,14 +192,22 @@ export default function Conformidade() {
               />
 
               <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-xs font-semibold text-white shadow-sm",
-                    gradienteDe(r.colaborador_nome)
-                  )}
-                >
-                  {iniciais(r.colaborador_nome)}
-                </span>
+                {r.foto_url ? (
+                  <img
+                    src={r.foto_url}
+                    alt={r.colaborador_nome}
+                    className="size-10 shrink-0 rounded-full object-cover shadow-sm"
+                  />
+                ) : (
+                  <span
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-xs font-semibold text-white shadow-sm",
+                      gradienteDe(r.colaborador_nome)
+                    )}
+                  >
+                    {iniciais(r.colaborador_nome)}
+                  </span>
+                )}
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
