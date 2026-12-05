@@ -297,7 +297,7 @@ export default function Modelos() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">
           Cada modelo é um checklist reutilizável por tipo de máquina — não precisa de um por
           máquina individual.
@@ -306,9 +306,9 @@ export default function Modelos() {
           <button
             type="button"
             onClick={() => setEditando("novo")}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-3 text-sm font-medium text-white shadow-sm sm:w-auto sm:shrink-0 sm:py-2 sm:text-xs"
           >
-            <Plus size={14} /> Novo modelo
+            <Plus size={16} /> Novo modelo
           </button>
         )}
       </div>
