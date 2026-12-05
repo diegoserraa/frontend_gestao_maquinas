@@ -258,24 +258,25 @@ export default function ColaboradorPerfil() {
             )}
           </div>
 
-          {/* no mobile a versão de cima (espremida ao lado do badge) vira só
-              o badge; o botão de ação ganha a linha toda e mais destaque,
-              pra não passar batido numa tela pequena */}
-          {!conformidade.completo && podeEntregar && colaborador.ativo && (
-            <button
-              type="button"
-              onClick={() => setEntregaAberta(true)}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-red-200 sm:hidden"
-            >
-              <AlertTriangle size={16} /> Resolver pendência
-            </button>
-          )}
-
           <div className="mt-2 flex flex-wrap gap-1.5">
             {conformidade.itens.map((i) => (
               <ChipConformidade key={i.tipo_id} tipo_nome={i.tipo_nome} status={i.status} />
             ))}
           </div>
+
+          {/* no mobile a versão de cima (espremida ao lado do badge) vira só
+              o badge; o botão de ação ganha a linha toda e mais destaque, no
+              fim do card (depois dos chips), pra não passar batido numa tela
+              pequena */}
+          {!conformidade.completo && podeEntregar && colaborador.ativo && (
+            <button
+              type="button"
+              onClick={() => setEntregaAberta(true)}
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm shadow-red-200 sm:hidden"
+            >
+              <AlertTriangle size={16} /> Resolver pendência
+            </button>
+          )}
         </div>
       )}
 
