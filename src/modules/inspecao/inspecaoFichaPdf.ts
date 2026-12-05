@@ -1,5 +1,6 @@
 import type { Inspecao, InspecaoResposta, RespostaInspecao } from "@/modules/inspecao/inspecaoTypes";
 import { formatDateTime, getStatusStyle } from "@/modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
+import logoWordmarkUrl from "@/assets/brand/mymaq-wordmark.png";
 
 /**
  * Ficha de inspeção em PDF, no formato de formulário impresso (grade com
@@ -44,14 +45,31 @@ const ROTULO_RESPOSTA: Record<RespostaInspecao, { label: string; cor: [number, n
   nao_se_aplica: { label: "N/A", cor: COR_NA },
 };
 
-function cabecalho(doc: Doc, identificacao?: string) {
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(13);
-  doc.setTextColor(...COR_MARCA);
-  doc.text("MY", MARGEM, 18);
-  const larguraMy = doc.getTextWidth("MY");
-  doc.setFont("helvetica", "bold");
-  doc.text("MAQ360", MARGEM + larguraMy, 18);
+/** Busca a arte oficial da logo (PNG, não redesenhada à mão) e converte pra
+ * data URL — addImage do jsPDF não aceita URL direto, mesma razão de
+ * epiFichaPdf.ts pra imagens remotas (aqui é um asset local, mas o
+ * mecanismo de carregar é o mesmo). */
+async function carregarLogo(): Promise<{ dataUrl: string; largura: number; altura: number }> {
+  const res = await fetch(logoWordmarkUrl);
+  const blob = await res.blob();
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+  // mantém a proporção real do arquivo — nunca esticar/achatar a marca
+  const alturaMm = 7.5;
+  const bitmap = await createImageBitmap(blob);
+  const larguraMm = alturaMm * (bitmap.width / bitmap.height);
+  bitmap.close();
+
+  return { dataUrl, largura: larguraMm, altura: alturaMm };
+}
+
+function cabecalho(doc: Doc, logo: { dataUrl: string; largura: number; altura: number }, identificacao?: string) {
+  doc.addImage(logo.dataUrl, "PNG", MARGEM, 10, logo.largura, logo.altura);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -87,12 +105,48 @@ function rodape(doc: Doc) {
 }
 
 /** Uma célula da grade de identificação (label pequeno + valor em negrito),
- * com a borda já desenhada por fora (ver grade()). */
-function celula(doc: Doc, x: number, y: number, largura: number, altura: number, label: string, valor: string, corValor: [number, number, number] = COR_TEXTO) {
+ * com a borda já desenhada por fora (ver grade()). Quando `badge` é true (só
+ * a célula de Situação), o valor vira um selo arredondado com fundo clarinho
+ * na cor — mesma linguagem visual dos badges do resto do app, em vez de
+ * texto colorido solto. */
+function celula(
+  doc: Doc,
+  x: number,
+  y: number,
+  largura: number,
+  altura: number,
+  label: string,
+  valor: string,
+  corValor: [number, number, number] = COR_TEXTO,
+  badge = false
+) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.8);
   doc.setTextColor(...COR_APOIO);
   doc.text(label.toUpperCase(), x + 3, y + 4.5);
+
+  if (badge) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    const textoBadge = valor || "-";
+    const larguraTexto = doc.getTextWidth(textoBadge);
+    const larguraSelo = larguraTexto + 7;
+    const yBadge = y + 6.2;
+    doc.setFillColor(corValor[0], corValor[1], corValor[2]);
+    // fundo bem clarinho (mistura a cor com branco) — aproxima o efeito
+    // "bg-emerald-50"/"bg-red-50" do Tailwind sem precisar de alpha
+    doc.setFillColor(
+      Math.round(corValor[0] + (255 - corValor[0]) * 0.9),
+      Math.round(corValor[1] + (255 - corValor[1]) * 0.9),
+      Math.round(corValor[2] + (255 - corValor[2]) * 0.9)
+    );
+    doc.setDrawColor(...corValor);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(x + 3, yBadge, larguraSelo, 5.5, 2.75, 2.75, "FD");
+    doc.setTextColor(...corValor);
+    doc.text(textoBadge, x + 3 + larguraSelo / 2, yBadge + 3.9, { align: "center" });
+    return;
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
@@ -102,27 +156,27 @@ function celula(doc: Doc, x: number, y: number, largura: number, altura: number,
   void altura;
 }
 
-type CampoGrade = { label: string; valor: string; cor?: [number, number, number] };
+type CampoGrade = { label: string; valor: string; cor?: [number, number, number]; badge?: boolean };
 
-/** Grade de identificação 2 colunas x N linhas, com bordas de verdade —
- * mesmo espírito do cabeçalho em tabela do formulário de referência (o
- * cliente mandou um checklist em papel com EMPRESA/SETOR, DATA/HORA etc.
- * em caixas), só que com os campos que o sistema realmente registra. */
+/** Grade de identificação 2 colunas x N linhas — cantos arredondados e fundo
+ * levemente tintado, mesma linguagem de "card" usada no resto do app (em vez
+ * de uma caixa reta só com linhas pretas, que ficava com cara de rascunho). */
 function grade(doc: Doc, y: number, linhas: [CampoGrade, CampoGrade][]): number {
   const colLargura = LARGURA_UTIL / 2;
   const alturaLinha = 13;
   const alturaTotal = alturaLinha * linhas.length;
 
+  doc.setFillColor(...COR_FUNDO_CLARO);
   doc.setDrawColor(...COR_BORDA);
   doc.setLineWidth(0.3);
-  doc.rect(MARGEM, y, LARGURA_UTIL, alturaTotal, "S");
+  doc.roundedRect(MARGEM, y, LARGURA_UTIL, alturaTotal, 2.5, 2.5, "FD");
   doc.line(MARGEM + colLargura, y, MARGEM + colLargura, y + alturaTotal);
 
   linhas.forEach(([a, b], i) => {
     const yLinha = y + i * alturaLinha;
     if (i > 0) doc.line(MARGEM, yLinha, MARGEM + LARGURA_UTIL, yLinha);
-    celula(doc, MARGEM, yLinha, colLargura, alturaLinha, a.label, a.valor, a.cor);
-    celula(doc, MARGEM + colLargura, yLinha, colLargura, alturaLinha, b.label, b.valor, b.cor);
+    celula(doc, MARGEM, yLinha, colLargura, alturaLinha, a.label, a.valor, a.cor, a.badge);
+    celula(doc, MARGEM + colLargura, yLinha, colLargura, alturaLinha, b.label, b.valor, b.cor, b.badge);
   });
 
   return y + alturaTotal;
@@ -132,14 +186,20 @@ function grade(doc: Doc, y: number, linhas: [CampoGrade, CampoGrade][]): number 
  * máquina, já que o título grande só existe na 1ª página) E o cabeçalho da
  * tabela de itens, pra qualquer página continuar parecendo o mesmo
  * formulário, mesmo se for consultada solta. */
-function novaPagina(doc: Doc, identificacao: string): number {
+function novaPagina(doc: Doc, logo: { dataUrl: string; largura: number; altura: number }, identificacao: string): number {
   doc.addPage();
-  cabecalho(doc, identificacao);
+  cabecalho(doc, logo, identificacao);
   return cabecalhoTabela(doc, 37);
 }
 
-function garantirEspaco(doc: Doc, y: number, necessario: number, identificacao: string): number {
-  return y + necessario > LIMITE_Y ? novaPagina(doc, identificacao) : y;
+function garantirEspaco(
+  doc: Doc,
+  y: number,
+  necessario: number,
+  logo: { dataUrl: string; largura: number; altura: number },
+  identificacao: string
+): number {
+  return y + necessario > LIMITE_Y ? novaPagina(doc, logo, identificacao) : y;
 }
 
 function cabecalhoTabela(doc: Doc, y: number): number {
@@ -195,6 +255,7 @@ function desenharLinhaItem(
   numero: number,
   resposta: InspecaoResposta,
   zebra: boolean,
+  logo: { dataUrl: string; largura: number; altura: number },
   identificacao: string
 ): number {
   const estilo = ROTULO_RESPOSTA[resposta.resposta];
@@ -209,7 +270,7 @@ function desenharLinhaItem(
   const linhasConteudo = Math.max(linhasPergunta.length, linhasObs.length, 1);
   const altura = Math.max(linhasConteudo * 4.2 + 4, 10);
 
-  let y = garantirEspaco(doc, yInicial, altura, identificacao);
+  let y = garantirEspaco(doc, yInicial, altura, logo, identificacao);
   // se quebrou de página, o zebra do bloco seguinte recomeça (cosmético, sem
   // efeito funcional) — aceitável pela simplicidade
 
@@ -249,12 +310,12 @@ function desenharLinhaItem(
  * alguém baixa — a inspeção precisa já vir com `respostas` carregadas
  * (resultado de getInspecao(id), não o item resumido da listagem). */
 export async function gerarPdfInspecao(inspecao: Inspecao): Promise<Blob> {
-  const { jsPDF } = await import("jspdf");
+  const [{ jsPDF }, logo] = await Promise.all([import("jspdf"), carregarLogo()]);
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
   doc.setProperties({ title: `Inspeção #${inspecao.id} — ${inspecao.maquina_nome}` });
   const identificacao = `${inspecao.maquina_nome} · Inspeção #${inspecao.id}`;
 
-  cabecalho(doc);
+  cabecalho(doc, logo);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
@@ -280,7 +341,7 @@ export async function gerarPdfInspecao(inspecao: Inspecao): Promise<Blob> {
     [{ label: "Checklist utilizado", valor: inspecao.modelo_nome }, { label: "Data/hora", valor: formatDateTime(inspecao.criado_em) }],
     [
       { label: "Responsável pela inspeção", valor: inspecao.tecnico_nome ?? "-" },
-      { label: "Situação", valor: situacao, cor: corSituacao },
+      { label: "Situação", valor: situacao, cor: corSituacao, badge: true },
     ],
   ]);
 
@@ -293,12 +354,12 @@ export async function gerarPdfInspecao(inspecao: Inspecao): Promise<Blob> {
 
   y = cabecalhoTabela(doc, y);
   respostas.forEach((resposta, i) => {
-    y = desenharLinhaItem(doc, y, i + 1, resposta, i % 2 === 1, identificacao);
+    y = desenharLinhaItem(doc, y, i + 1, resposta, i % 2 === 1, logo, identificacao);
   });
 
   // assinaturas — caixas com borda, mais perto do formulário de referência
   // do que duas linhas soltas
-  y = garantirEspaco(doc, y, 30, identificacao);
+  y = garantirEspaco(doc, y, 30, logo, identificacao);
   y += 8;
   const metade = LARGURA_UTIL / 2;
   const alturaCaixa = 20;
