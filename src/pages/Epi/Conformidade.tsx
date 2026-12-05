@@ -72,38 +72,47 @@ export default function Conformidade() {
       </p>
 
       {!carregando && registros.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid grid-cols-3 divide-x divide-slate-100">
-            <div className="flex items-center gap-3 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+        <div className="space-y-2">
+          {/* mesmo padrão dos cards de KPI do Dashboard (KpiCard em
+              DashboardGestorParts.tsx): um card por métrica, ícone em caixa
+              colorida + rótulo + número, com leve elevação — em vez de um
+              bloco só dividido por linhas internas */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:size-11">
                 <ShieldAlert size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-400">Avaliados</p>
-                <p className="text-2xl font-bold leading-tight text-slate-900">{resumo.total}</p>
+                <p className="truncate text-xs text-slate-500">Avaliados</p>
+                <p className="text-lg font-bold leading-tight text-slate-800 sm:text-2xl">{resumo.total}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 sm:size-11">
                 <CheckCircle2 size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-400">Completos</p>
-                <p className="text-2xl font-bold leading-tight text-emerald-600">{resumo.completos}</p>
+                <p className="truncate text-xs text-slate-500">Completos</p>
+                <p className="text-lg font-bold leading-tight text-slate-800 sm:text-2xl">{resumo.completos}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
+            <div
+              className={cn(
+                "flex items-center gap-3 rounded-xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+                resumo.pendentes > 0 ? "border-rose-200 ring-1 ring-rose-100" : "border-slate-200"
+              )}
+            >
               <span
                 className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
-                  resumo.pendentes > 0 ? "bg-red-50 text-red-600" : "bg-slate-50 text-slate-400"
+                  "flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11",
+                  resumo.pendentes > 0 ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"
                 )}
               >
                 <AlertTriangle size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-400">Com pendência</p>
-                <p className={cn("text-2xl font-bold leading-tight", resumo.pendentes > 0 ? "text-red-600" : "text-slate-900")}>
+                <p className="truncate text-xs text-slate-500">Com pendência</p>
+                <p className={cn("text-lg font-bold leading-tight sm:text-2xl", resumo.pendentes > 0 ? "text-rose-600" : "text-slate-800")}>
                   {resumo.pendentes}
                 </p>
               </div>
@@ -112,8 +121,8 @@ export default function Conformidade() {
 
           {/* barra de conformidade geral — visão rápida do "saúde do mês" sem
               precisar somar os três cards de cabeça */}
-          <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
-            <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-emerald-500 transition-all"
                 style={{ width: `${resumo.total ? (resumo.completos / resumo.total) * 100 : 0}%` }}
@@ -141,7 +150,7 @@ export default function Conformidade() {
           onClick={() => setSoComPendencia((v) => !v)}
           className={cn(
             "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold",
-            soComPendencia ? "border-red-300 bg-red-50 text-red-700" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
+            soComPendencia ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
           )}
         >
           <AlertTriangle size={14} /> Só com pendência
@@ -177,8 +186,8 @@ export default function Conformidade() {
             >
               <span
                 className={cn(
-                  "absolute inset-y-0 left-0 w-1.5",
-                  r.completo ? "bg-emerald-400" : "bg-red-400"
+                  "absolute inset-y-0 left-0 w-1",
+                  r.completo ? "bg-emerald-400" : "bg-rose-400"
                 )}
               />
 
@@ -198,7 +207,7 @@ export default function Conformidade() {
                     {r.completo ? (
                       <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Completo</span>
                     ) : (
-                      <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">Pendência</span>
+                      <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Pendência</span>
                     )}
                   </div>
                   <p className="truncate text-xs text-slate-500">
