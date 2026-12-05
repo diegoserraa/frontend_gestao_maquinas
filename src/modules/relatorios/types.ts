@@ -14,6 +14,8 @@ export type FiltrosRelatorio = {
   dataFinal: string; // yyyy-MM-dd
   setorId: string; // "" = todos
   maquinaId: string; // "" = todas
+  // só usado no Histórico de O.S. — Indicadores por Máquina ignora
+  apenasParada?: boolean;
 };
 
 export const FILTROS_VAZIOS: FiltrosRelatorio = {
@@ -21,6 +23,7 @@ export const FILTROS_VAZIOS: FiltrosRelatorio = {
   dataFinal: "",
   setorId: "",
   maquinaId: "",
+  apenasParada: false,
 };
 
 export type OrdemServicoRelatorioItem = {
@@ -41,6 +44,59 @@ export type OrdemServicoRelatorioItem = {
   motivo_cancelamento?: string | null;
   valor_gasto?: number | string | null;
   valor_parceiro?: number | string | null;
+  // soma das pausas da O.S. (o servidor já desconta isso do tempo de reparo)
+  tempo_pausado_segundos?: number | string | null;
+  // "máquina parada" (v1 enxuto) — respondido só na abertura, ver OrdemServicoForm
+  maquina_parada?: boolean;
+  motivo_parada?: string | null;
+  tempo_parado_segundos?: number | string | null;
+};
+
+export type ProdutividadeTecnicoItem = {
+  tecnico_id: number;
+  tecnico_nome: string;
+
+  os_finalizadas: number | string;
+  os_finalizadas_prioritarias: number | string;
+  tempo_medio_atendimento_segundos?: number | string | null;
+
+  // estado ATUAL — nunca filtrado por período, é a fila de hoje
+  os_em_aberto: number | string;
+};
+
+export type AlertaMonitoramentoItem = {
+  id: number;
+  maquina_nome: string;
+  setor_nome?: string | null;
+  chave: string; // "temperatura" | "vibracao" | "sinal"
+  nivel: string; // "atencao" | "critico" | "sem_sinal"
+  valor?: number | string | null;
+  limite?: number | string | null;
+  status: string; // "aberto" | "resolvido" | "convertido"
+  ordem_servico_id?: number | null;
+  aberto_em: string;
+  resolvido_em?: string | null;
+  duracao_segundos: number | string;
+};
+
+export type InspecaoRelatorioItem = {
+  id: number;
+  maquina_id: number;
+  maquina_nome: string;
+  setor_nome?: string | null;
+  modelo_nome: string;
+  tecnico_nome?: string | null;
+  criado_em: string;
+  total_itens: number | string;
+  total_ok: number | string;
+  total_reprovados: number | string;
+  total_na: number | string;
+  teve_os: boolean;
+  os_pendentes: number | string;
+  os_finalizadas: number | string;
+  os_canceladas: number | string;
+  itens_reprovados?: string | null;
+  situacao: "ok" | "pendente" | "resolvida" | "cancelada" | "sem_os";
 };
 
 export type IndicadorMaquinaItem = {

@@ -4,11 +4,15 @@ import { Html5Qrcode } from "html5-qrcode";
 interface PwaScannerProps {
   onScan: (value: string) => void;
   onClose: () => void;
+  titulo?: string;
+  subtitulo?: string;
 }
 
 export default function PwaScanner({
   onScan,
   onClose,
+  titulo = "Escanear máquina",
+  subtitulo = "Aponte para o QR Code",
 }: PwaScannerProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
 
@@ -223,12 +227,12 @@ export default function PwaScanner({
         <div>
 
           <h2 className="text-lg font-semibold">
-            Escanear máquina
+            {titulo}
           </h2>
 
 
           <p className="text-sm text-white/70">
-            Aponte para o QR Code
+            {subtitulo}
           </p>
 
         </div>

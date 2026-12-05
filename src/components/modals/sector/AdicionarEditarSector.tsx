@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { notify } from "@/lib/notify";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +47,7 @@ export function SectorModal({
 
       onClose();
     } catch (error) {
-      console.error(error);
+      notify.error(error instanceof Error ? error.message : "Erro ao salvar setor");
     } finally {
       setLoading(false);
     }

@@ -1,15 +1,8 @@
 import { cn } from "@/lib/utils";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Cpu,
-  Users,
-  Building2,
-  Handshake,
-  Menu,
-  LogOut,
-  FileBarChart
-} from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
+import { useItensDoMenu } from "./menuItens";
+import { Logo } from "@/components/brand/Logo";
 
 interface Props {
   isCollapsed: boolean;
@@ -27,38 +20,7 @@ export default function Sidebar({
     navigate("/login");
   };
 
-  const items = [
-    {
-      label: "Dashboard",
-      path: "/",
-      icon: LayoutDashboard,
-    },
-    {
-      label: "Máquinas",
-      path: "/machines",
-      icon: Cpu,
-    },
-    {
-      label: "Setores",
-      path: "/sector",
-      icon: Building2,
-    },
-    {
-      label: "Parceiros",
-      path: "/partner",
-      icon: Handshake,
-    },
-    {
-      label: "Usuários",
-      path: "/user",
-      icon: Users,
-    },
-   {
-  label: "Relatórios",
-  path: "/reports",
-  icon: FileBarChart,
-},
-  ];
+  const items = useItensDoMenu();
 
   return (
     <aside
@@ -78,17 +40,12 @@ export default function Sidebar({
               : "justify-between px-3"
           )}
         >
-          {!isCollapsed && (
-            <div className="text-sm font-semibold text-slate-800">
-              ZDM{" "}
-              <span className="text-blue-600">
-                SaaS
-              </span>
-            </div>
-          )}
+          {!isCollapsed && <Logo textoClassName="text-base" />}
 
           <button
+            type="button"
             onClick={toggleCollapse}
+            aria-label={isCollapsed ? "Expandir menu" : "Recolher menu"}
             className={cn(
               "w-8 h-8 flex items-center justify-center rounded-lg",
               "hover:bg-blue-100 transition active:scale-95"
@@ -140,7 +97,9 @@ export default function Sidebar({
       {/* FOOTER */}
       <div className="border-t border-blue-100 p-2 space-y-2">
         <button
+          type="button"
           onClick={handleLogout}
+          aria-label="Sair"
           className={cn(
             "group w-full flex items-center rounded-xl",
             "transition-all duration-200",
@@ -169,7 +128,7 @@ export default function Sidebar({
         <div className="h-10 flex items-center justify-center">
           {!isCollapsed ? (
             <span className="text-xs text-slate-500">
-              v1.0 SaaS
+              v1.0
             </span>
           ) : (
             <div className="w-2 h-2 bg-blue-500 rounded-full" />
