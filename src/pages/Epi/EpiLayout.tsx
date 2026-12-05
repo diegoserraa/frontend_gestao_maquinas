@@ -23,11 +23,12 @@ export default function EpiLayout() {
 
   return (
     <div className="space-y-4">
-      {/* flex-wrap (nunca scroll horizontal) — mesmo padrão do InspecaoLayout.
-          Rolar escondia abas sem nenhuma pista óbvia de que tinha mais coisa
-          pro lado; quebrar linha deixa tudo sempre visível, só usa mais
-          altura em telas estreitas. */}
-      <nav className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
+      {/* grid de 3 colunas no mobile — nunca scroll horizontal (escondia abas
+          sem nenhuma pista óbvia de que tinha mais coisa pro lado), e nunca
+          flex-wrap puro também (cada pill só tão larga quanto o texto deixa
+          a 2ª linha desalinhada embaixo da 1ª). No desktop já cabe tudo numa
+          linha só, então vira uma linha normal. */}
+      <nav className="grid grid-cols-2 gap-1.5 border-b border-slate-200 pb-2 sm:flex sm:flex-wrap sm:items-center">
         {abas
           .filter((a) => a.mostrar)
           .map((aba) => (
@@ -44,8 +45,8 @@ export default function EpiLayout() {
                 )
               }
             >
-              <aba.icon size={15} />
-              {aba.label}
+              <aba.icon size={15} className="shrink-0" />
+              <span className="truncate">{aba.label}</span>
             </NavLink>
           ))}
       </nav>
