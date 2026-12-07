@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   AlertTriangle,
-  Ban,
   Boxes,
   CalendarClock,
   CheckCircle2,
@@ -132,10 +131,10 @@ function Secao({
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className={cn("h-1.5 w-full bg-gradient-to-r", estilo.faixa)} />
-      <div className="p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-slate-700">
-          <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", estilo.badge)}>
-            <Icone size={15} />
+      <div className="p-3.5 sm:p-4">
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", estilo.badge)}>
+            <Icone size={14} />
           </span>
           {titulo}
         </div>
@@ -146,7 +145,7 @@ function Secao({
 }
 
 function Vazio({ texto }: { texto: string }) {
-  return <p className="py-6 text-center text-xs text-slate-400">{texto}</p>;
+  return <p className="py-3 text-center text-xs text-slate-400">{texto}</p>;
 }
 
 export default function Relatorio() {
@@ -228,7 +227,7 @@ export default function Relatorio() {
     );
   }
 
-  const { conformidade, vencendoEm30Dias, caVencidoOuVencendo, colaboradoresSemGrupo, itensCancelados, estoqueBaixo } = dados;
+  const { conformidade, vencendoEm30Dias, caVencidoOuVencendo, colaboradoresSemGrupo, estoqueBaixo } = dados;
 
   return (
     <div className="space-y-4">
@@ -265,7 +264,7 @@ export default function Relatorio() {
           cada (antes o gráfico sozinho ocupava a largura toda à toa) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Secao titulo="Entregas por mês (últimos 6 meses)" icone={FileBarChart} cor="blue">
-          <div className="h-52 w-full">
+          <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dadosGrafico} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
                 <defs>
@@ -292,7 +291,7 @@ export default function Relatorio() {
           {conformidade.porGrupo.length === 0 ? (
             <Vazio texto="Nenhum colaborador avaliado ainda — associe colaboradores a um grupo na aba Colaboradores." />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {conformidade.porGrupo.map((g) => (
                 <div key={g.grupo_id}>
                   <div className="mb-1 flex items-center justify-between gap-2 text-xs">
@@ -315,26 +314,6 @@ export default function Relatorio() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {/* Itens cancelados */}
-        <Secao titulo={`Itens cancelados (${itensCancelados.total} no total)`} icone={Ban} cor="slate">
-          {itensCancelados.recentes.length === 0 ? (
-            <Vazio texto="Nenhum item cancelado — ótimo sinal de integridade do cadastro." />
-          ) : (
-            <div className="space-y-2">
-              {itensCancelados.recentes.map((item, i) => (
-                <div key={i} className="border-t border-slate-100 pt-2 first:border-t-0 first:pt-0">
-                  <p className="text-xs font-medium text-slate-700">
-                    {item.tipo_nome} · {item.colaborador_nome}
-                  </p>
-                  <p className="truncate text-xs text-slate-400">
-                    {formatarData(item.cancelada_em)} · {item.cancelada_motivo || "sem motivo informado"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Secao>
-
         {/* Vencendo em 30 dias */}
         <Secao titulo="Vencendo nos próximos 30 dias" icone={CalendarClock} cor="amber">
           {vencendoEm30Dias.length === 0 ? (
@@ -346,7 +325,7 @@ export default function Relatorio() {
                   key={`${v.colaborador_id}-${v.tipo_id}`}
                   type="button"
                   onClick={() => navigate(`/epi/colaboradores/${v.colaborador_id}`)}
-                  className="flex w-full items-center justify-between gap-2 border-t border-slate-100 py-2 text-left first:border-t-0 hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-2 border-t border-slate-100 py-1.5 text-left first:border-t-0 hover:bg-slate-50"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-slate-700">{v.colaborador_nome}</p>
@@ -374,7 +353,7 @@ export default function Relatorio() {
           ) : (
             <div className="space-y-1">
               {caVencidoOuVencendo.map((c) => (
-                <div key={c.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-2 first:border-t-0">
+                <div key={c.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-1.5 first:border-t-0">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-slate-700">{c.tipo_nome}</p>
                     <p className="truncate text-xs text-slate-400">
@@ -403,7 +382,7 @@ export default function Relatorio() {
           ) : (
             <div className="space-y-1">
               {estoqueBaixo.map((e) => (
-                <div key={e.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-2 first:border-t-0">
+                <div key={e.tipo_id} className="flex items-center justify-between gap-2 border-t border-slate-100 py-1.5 first:border-t-0">
                   <p className="truncate text-xs font-medium text-slate-700">{e.tipo_nome}</p>
                   <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
                     {e.estoque_atual} / mínimo {e.estoque_minimo}
