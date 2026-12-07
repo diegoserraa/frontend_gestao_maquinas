@@ -117,9 +117,14 @@ export async function movimentarEstoque(
   quantidade: number,
   motivo?: string,
   // só fazem sentido numa "entrada" (lote novo chegando com CA diferente) —
-  // o backend ignora os dois se vierem numa "saida"
+  // o backend ignora esses campos se vierem numa "saida"
   novo_ca?: string,
-  nova_validade_ca?: string
+  nova_validade_ca?: string,
+  // dá saída do que sobrava do CA anterior na mesma hora da troca (em vez de
+  // deixar o saldo combinado com o lote novo pra sempre) — só faz sentido
+  // junto com novo_ca/nova_validade_ca
+  encerrar_lote_anterior?: boolean,
+  motivo_encerramento?: string
 ): Promise<EpiTipo> {
   try {
     return await apiPatch<EpiTipo>(`/epi/tipos/${tipoId}/estoque`, {
@@ -128,6 +133,8 @@ export async function movimentarEstoque(
       motivo,
       novo_ca,
       nova_validade_ca,
+      encerrar_lote_anterior,
+      motivo_encerramento,
     });
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao movimentar estoque");

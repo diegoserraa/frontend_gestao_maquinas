@@ -179,6 +179,12 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
   const [novoCa, setNovoCa] = useState("");
   const [novaValidadeCa, setNovaValidadeCa] = useState("");
   const [confirmouTrocaComEstoque, setConfirmouTrocaComEstoque] = useState(false);
+  // alternativa ao "entendi, quero trocar mesmo assim": em vez de só deixar o
+  // saldo combinado (lote antigo + novo), fecha a conta do CA anterior na
+  // hora — dá saída exata do que sobrava, com motivo (perda, modelo
+  // descontinuado etc.)
+  const [encerrarLoteAnterior, setEncerrarLoteAnterior] = useState(false);
+  const [motivoEncerramento, setMotivoEncerramento] = useState("");
   const [caHistorico, setCaHistorico] = useState<EpiCaHistorico[]>([]);
   const [carregandoCaHistorico, setCarregandoCaHistorico] = useState(false);
 
@@ -191,6 +197,8 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
     setNovoCa("");
     setNovaValidadeCa("");
     setConfirmouTrocaComEstoque(false);
+    setEncerrarLoteAnterior(false);
+    setMotivoEncerramento("");
     setCarregandoHistorico(true);
     getMovimentosEstoque(tipo.id)
       .then(setHistorico)
@@ -208,13 +216,18 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
   // primeira vez) a troca é direta, sem fricção nenhuma
   const querTrocarCa = movimento === "entrada" && trocarCa && (novoCa.trim() !== "" || novaValidadeCa.trim() !== "");
   const sobraEstoqueAntigo = querTrocarCa && (tipo?.estoque_atual ?? 0) > 0;
-  const precisaConfirmarTroca = sobraEstoqueAntigo && !confirmouTrocaComEstoque;
+  // encerrar o lote é uma confirmação por si só (é uma ação, não só uma
+  // ciência) — só pede o checkbox "entendi" de quem vai deixar o saldo
+  // combinado mesmo
+  const precisaConfirmarTroca = sobraEstoqueAntigo && !encerrarLoteAnterior && !confirmouTrocaComEstoque;
+  const precisaMotivoEncerramento = sobraEstoqueAntigo && encerrarLoteAnterior && !motivoEncerramento.trim();
 
   async function salvar() {
     if (!tipo) return;
     const quantidadeNum = Number(quantidade);
     if (!quantidadeNum || quantidadeNum <= 0) return notify.error("Informe uma quantidade válida");
     if (precisaConfirmarTroca) return notify.error("Confirme que entende o que acontece com o estoque do CA anterior");
+    if (precisaMotivoEncerramento) return notify.error("Diga o motivo de encerrar o lote anterior");
 
     setSalvando(true);
     try {
@@ -224,7 +237,9 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
         quantidadeNum,
         motivo || undefined,
         querTrocarCa ? novoCa.trim() || undefined : undefined,
-        querTrocarCa ? novaValidadeCa.trim() || undefined : undefined
+        querTrocarCa ? novaValidadeCa.trim() || undefined : undefined,
+        sobraEstoqueAntigo && encerrarLoteAnterior ? true : undefined,
+        sobraEstoqueAntigo && encerrarLoteAnterior ? motivoEncerramento.trim() : undefined
       );
       notify.success(movimento === "entrada" ? "Entrada registrada" : "Saída registrada");
       onSalvo();
@@ -323,24 +338,50 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
                   </div>
 
                   {sobraEstoqueAntigo && (
-                    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                    <div className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
                       <div className="flex gap-2">
                         <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                         <p>
                           Ainda tem <strong>{tipo?.estoque_atual}</strong> unidade{tipo?.estoque_atual === 1 ? "" : "s"} em estoque com o CA atual
-                          {tipo?.ca ? ` (${tipo.ca})` : ""}. Trocar agora faz as próximas entregas saírem com o CA novo no papel, mesmo que a peça
-                          física entregue ainda seja desse lote antigo.
+                          {tipo?.ca ? ` (${tipo.ca})` : ""}.
                         </p>
                       </div>
-                      <label className="flex items-center gap-2 pl-5 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={confirmouTrocaComEstoque}
-                          onChange={(e) => setConfirmouTrocaComEstoque(e.target.checked)}
-                          className="size-3.5 rounded border-amber-400"
-                        />
-                        Entendi, quero trocar mesmo assim
-                      </label>
+
+                      {!encerrarLoteAnterior && (
+                        <label className="flex items-center gap-2 pl-5 font-medium">
+                          <input
+                            type="checkbox"
+                            checked={confirmouTrocaComEstoque}
+                            onChange={(e) => setConfirmouTrocaComEstoque(e.target.checked)}
+                            className="size-3.5 rounded border-amber-400"
+                          />
+                          Entendi, ainda vou entregar essas — deixar no saldo combinado
+                        </label>
+                      )}
+
+                      <div className="space-y-2 border-t border-amber-200 pt-2">
+                        <label className="flex items-center gap-2 pl-5 font-medium">
+                          <input
+                            type="checkbox"
+                            checked={encerrarLoteAnterior}
+                            onChange={(e) => {
+                              setEncerrarLoteAnterior(e.target.checked);
+                              if (e.target.checked) setConfirmouTrocaComEstoque(false);
+                            }}
+                            className="size-3.5 rounded border-amber-400"
+                          />
+                          Encerrar esse lote agora (dar saída d{tipo?.estoque_atual === 1 ? "a" : "as"} {tipo?.estoque_atual} unidade
+                          {tipo?.estoque_atual === 1 ? "" : "s"})
+                        </label>
+                        {encerrarLoteAnterior && (
+                          <Input
+                            value={motivoEncerramento}
+                            onChange={(e) => setMotivoEncerramento(e.target.value)}
+                            placeholder="Motivo (ex.: modelo descontinuado, perda, avaria)"
+                            className="ml-5 h-9 w-[calc(100%-1.25rem)] border-amber-300 bg-white text-xs"
+                          />
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -413,7 +454,7 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
           <Button
             type="button"
             onClick={salvar}
-            disabled={salvando || precisaConfirmarTroca}
+            disabled={salvando || precisaConfirmarTroca || precisaMotivoEncerramento}
             className="h-10 w-full gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white sm:h-9 sm:w-auto"
           >
             {salvando ? <Loader2 size={14} className="animate-spin" /> : null}
