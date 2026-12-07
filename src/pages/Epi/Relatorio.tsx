@@ -130,7 +130,7 @@ function Secao({
   const estilo = SECAO_CORES[cor];
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className={cn("h-1.5 w-full bg-gradient-to-r", estilo.faixa)} />
+      <div className={cn("h-1 w-full bg-gradient-to-r", estilo.faixa)} />
       <div className="p-3.5 sm:p-4">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
           <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", estilo.badge)}>

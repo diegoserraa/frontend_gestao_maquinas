@@ -13,12 +13,12 @@ export default function EpiLayout() {
   const { pode } = usePermissoes();
 
   const abas = [
+    { to: "/epi/relatorio", label: "Painel", icon: FileBarChart, end: false, mostrar: pode("epi.ver") },
     { to: "/epi", label: "Histórico", icon: ClipboardList, end: true, mostrar: true },
     { to: "/epi/colaboradores", label: "Colaboradores", icon: Users, end: false, mostrar: pode("epi.gerenciar_cadastro") },
     { to: "/epi/catalogo", label: "Catálogo", icon: HardHat, end: false, mostrar: pode("epi.gerenciar_cadastro") },
     { to: "/epi/grupos", label: "Grupos", icon: UsersRound, end: false, mostrar: pode("epi.gerenciar_cadastro") },
     { to: "/epi/conformidade", label: "Conformidade", icon: ClipboardCheck, end: false, mostrar: pode("epi.ver") },
-    { to: "/epi/relatorio", label: "Relatório", icon: FileBarChart, end: false, mostrar: pode("epi.ver") },
   ];
 
   return (
