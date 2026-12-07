@@ -64,6 +64,16 @@ function formatarData(iso: string): string {
   return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
+// mesma paleta usada no KpiCard do Dashboard (DashboardGestorParts.tsx) —
+// ícone em caixa colorida, não só um ícone cinza solto, pra ter o mesmo
+// "peso" visual de qualquer outra tela do sistema
+const TOM_ESTILOS = {
+  neutro: { badge: "bg-slate-100 text-slate-500", valor: "text-slate-800" },
+  bom: { badge: "bg-emerald-50 text-emerald-600", valor: "text-slate-800" },
+  alerta: { badge: "bg-amber-50 text-amber-600", valor: "text-amber-600" },
+  ruim: { badge: "bg-rose-50 text-rose-600", valor: "text-rose-600" },
+} as const;
+
 function KpiCard({
   icone: Icone,
   titulo,
@@ -73,37 +83,35 @@ function KpiCard({
   icone: typeof ShieldAlert;
   titulo: string;
   valor: string | number;
-  tom?: "neutro" | "bom" | "alerta" | "ruim";
+  tom?: keyof typeof TOM_ESTILOS;
 }) {
-  const cores = {
-    neutro: "text-slate-400",
-    bom: "text-emerald-500",
-    alerta: "text-amber-500",
-    ruim: "text-red-500",
-  }[tom];
-  const corValor = {
-    neutro: "text-slate-900",
-    bom: "text-emerald-600",
-    alerta: "text-amber-600",
-    ruim: "text-red-600",
-  }[tom];
+  const estilo = TOM_ESTILOS[tom];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className={cn("flex items-center gap-2", cores)}>
-        <Icone size={15} />
-        <span className="text-xs font-medium">{titulo}</span>
+    <div
+      className={cn(
+        "flex flex-col items-center gap-1.5 rounded-xl border bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-4 sm:text-left",
+        tom === "ruim" ? "border-rose-200 ring-1 ring-rose-100" : "border-slate-200"
+      )}
+    >
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl sm:size-11", estilo.badge)}>
+        <Icone size={18} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] leading-tight text-slate-500 sm:text-xs">{titulo}</p>
+        <p className={cn("text-xl font-bold leading-tight sm:text-2xl", estilo.valor)}>{valor}</p>
       </div>
-      <p className={cn("mt-1.5 text-2xl font-bold", corValor)}>{valor}</p>
     </div>
   );
 }
 
 function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: typeof ShieldAlert; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-        <Icone size={15} className="text-slate-400" />
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-slate-700">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+          <Icone size={15} />
+        </span>
         {titulo}
       </div>
       {children}
@@ -246,7 +254,7 @@ export default function Relatorio() {
         </div>
       </Secao>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Conformidade por grupo */}
         <Secao titulo="Conformidade por grupo (GHE)" icone={UsersRound}>
           {conformidade.porGrupo.length === 0 ? (
