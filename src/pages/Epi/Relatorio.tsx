@@ -105,16 +105,42 @@ function KpiCard({
   );
 }
 
-function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: typeof ShieldAlert; children: React.ReactNode }) {
+// cada seção ganha uma cor própria (ícone + faixa no topo) em vez de tudo
+// cinza — mesma ideia do card de Grupo (faixa gradiente + ícone em caixa),
+// só que a cor varia por seção pra dar personalidade sem perder a leitura
+// de severidade (rose = crítico, amber = atenção, emerald = saudável)
+const SECAO_CORES = {
+  slate: { badge: "bg-slate-50 text-slate-500", faixa: "from-slate-400 to-slate-500" },
+  blue: { badge: "bg-blue-50 text-blue-600", faixa: "from-blue-600 to-indigo-600" },
+  emerald: { badge: "bg-emerald-50 text-emerald-600", faixa: "from-emerald-500 to-teal-600" },
+  amber: { badge: "bg-amber-50 text-amber-600", faixa: "from-amber-500 to-orange-600" },
+  rose: { badge: "bg-rose-50 text-rose-600", faixa: "from-rose-500 to-red-600" },
+} as const;
+
+function Secao({
+  titulo,
+  icone: Icone,
+  cor = "slate",
+  children,
+}: {
+  titulo: string;
+  icone: typeof ShieldAlert;
+  cor?: keyof typeof SECAO_CORES;
+  children: React.ReactNode;
+}) {
+  const estilo = SECAO_CORES[cor];
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-slate-700">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
-          <Icone size={15} />
-        </span>
-        {titulo}
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className={cn("h-1.5 w-full bg-gradient-to-r", estilo.faixa)} />
+      <div className="p-4 sm:p-5">
+        <div className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-slate-700">
+          <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", estilo.badge)}>
+            <Icone size={15} />
+          </span>
+          {titulo}
+        </div>
+        {children}
       </div>
-      {children}
     </div>
   );
 }
@@ -235,28 +261,34 @@ export default function Relatorio() {
         <KpiCard icone={Boxes} titulo="Estoque baixo" valor={estoqueBaixo.length} tom={estoqueBaixo.length > 0 ? "ruim" : "bom"} />
       </div>
 
-      {/* Entregas por mês */}
-      <Secao titulo="Entregas por mês (últimos 6 meses)" icone={FileBarChart}>
-        <div className="h-52 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={dadosGrafico} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="rotulo" tick={{ fontSize: 11, fill: "#94a3b8" }} stroke="#e2e8f0" />
-              <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} width={28} stroke="#e2e8f0" allowDecimals={false} />
-              <Tooltip
-                formatter={(valor) => [`${valor} entrega(s)`, ""]}
-                labelStyle={{ fontSize: 11, color: "#64748b" }}
-                contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #e2e8f0" }}
-              />
-              <Bar dataKey="total" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Secao>
+      {/* Entregas por mês + Conformidade por grupo — lado a lado, meia tela
+          cada (antes o gráfico sozinho ocupava a largura toda à toa) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Secao titulo="Entregas por mês (últimos 6 meses)" icone={FileBarChart} cor="blue">
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dadosGrafico} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+                <defs>
+                  <linearGradient id="gradienteEntregas" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#4f46e5" />
+                    <stop offset="100%" stopColor="#2563eb" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="rotulo" tick={{ fontSize: 11, fill: "#94a3b8" }} stroke="#e2e8f0" />
+                <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} width={28} stroke="#e2e8f0" allowDecimals={false} />
+                <Tooltip
+                  formatter={(valor) => [`${valor} entrega(s)`, ""]}
+                  labelStyle={{ fontSize: 11, color: "#64748b" }}
+                  contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #e2e8f0" }}
+                />
+                <Bar dataKey="total" fill="url(#gradienteEntregas)" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Secao>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {/* Conformidade por grupo */}
-        <Secao titulo="Conformidade por grupo (GHE)" icone={UsersRound}>
+        <Secao titulo="Conformidade por grupo (GHE)" icone={UsersRound} cor="emerald">
           {conformidade.porGrupo.length === 0 ? (
             <Vazio texto="Nenhum colaborador avaliado ainda — associe colaboradores a um grupo na aba Colaboradores." />
           ) : (
@@ -280,9 +312,11 @@ export default function Relatorio() {
             </div>
           )}
         </Secao>
+      </div>
 
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Itens cancelados */}
-        <Secao titulo={`Itens cancelados (${itensCancelados.total} no total)`} icone={Ban}>
+        <Secao titulo={`Itens cancelados (${itensCancelados.total} no total)`} icone={Ban} cor="slate">
           {itensCancelados.recentes.length === 0 ? (
             <Vazio texto="Nenhum item cancelado — ótimo sinal de integridade do cadastro." />
           ) : (
@@ -302,7 +336,7 @@ export default function Relatorio() {
         </Secao>
 
         {/* Vencendo em 30 dias */}
-        <Secao titulo="Vencendo nos próximos 30 dias" icone={CalendarClock}>
+        <Secao titulo="Vencendo nos próximos 30 dias" icone={CalendarClock} cor="amber">
           {vencendoEm30Dias.length === 0 ? (
             <Vazio texto="Nada vencendo no próximo mês." />
           ) : (
@@ -334,7 +368,7 @@ export default function Relatorio() {
         </Secao>
 
         {/* CA vencido/vencendo */}
-        <Secao titulo="CA do catálogo vencido ou vencendo" icone={AlertTriangle}>
+        <Secao titulo="CA do catálogo vencido ou vencendo" icone={AlertTriangle} cor="rose">
           {caVencidoOuVencendo.length === 0 ? (
             <Vazio texto="Nenhum CA vencido ou vencendo nos próximos 30 dias." />
           ) : (
@@ -363,7 +397,7 @@ export default function Relatorio() {
         </Secao>
 
         {/* Estoque baixo */}
-        <Secao titulo="Estoque baixo no catálogo" icone={Boxes}>
+        <Secao titulo="Estoque baixo no catálogo" icone={Boxes} cor="rose">
           {estoqueBaixo.length === 0 ? (
             <Vazio texto="Nenhum tipo com estoque mínimo configurado abaixo do teto." />
           ) : (
@@ -398,7 +432,7 @@ export default function Relatorio() {
           genérica de relatórios do sistema (mesmo caminho da Inspeção), não
           é exclusivo de epi.ver. */}
       {pode("relatorios.ver") && (
-        <Secao titulo="Rastreabilidade de estoque" icone={History}>
+        <Secao titulo="Rastreabilidade de estoque" icone={History} cor="slate">
           <div className="space-y-3">
             <p className="text-xs text-slate-500">
               Linha do tempo de entradas, saídas e trocas de CA de todos os tipos — pronta pra auditoria ou prestação de contas.
