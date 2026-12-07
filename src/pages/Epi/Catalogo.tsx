@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -13,6 +13,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Search,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -514,6 +515,7 @@ export default function Catalogo() {
 
   const [tipos, setTipos] = useState<EpiTipo[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [busca, setBusca] = useState("");
   const [editando, setEditando] = useState<EpiTipo | "novo" | null>(null);
   const [movimentando, setMovimentando] = useState<EpiTipo | null>(null);
 
@@ -574,6 +576,12 @@ export default function Catalogo() {
       notify.error(e instanceof Error ? e.message : "Erro ao atualizar status");
     }
   }
+
+  const tiposFiltrados = useMemo(() => {
+    const alvo = busca.trim().toLowerCase();
+    if (!alvo) return tipos;
+    return tipos.filter((t) => t.nome.toLowerCase().includes(alvo) || (t.ca ?? "").toLowerCase().includes(alvo));
+  }, [tipos, busca]);
 
   return (
     <div className="space-y-4">
@@ -693,6 +701,18 @@ export default function Catalogo() {
         </div>
       )}
 
+      {!carregando && tipos.length > 0 && (
+        <div className="relative">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome ou CA"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+          />
+        </div>
+      )}
+
       {carregando ? (
         <div className="flex items-center justify-center gap-2 py-16 text-slate-400">
           <Loader2 size={16} className="animate-spin" />
@@ -703,9 +723,14 @@ export default function Catalogo() {
           <HardHat size={26} />
           <p className="text-sm">Nenhum tipo de EPI cadastrado ainda.</p>
         </div>
+      ) : tiposFiltrados.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
+          <Search size={26} />
+          <p className="text-sm">Nenhum tipo de EPI encontrado.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {tipos.map((t) => {
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {tiposFiltrados.map((t) => {
             const ca = statusCa(t);
             return (
               <div

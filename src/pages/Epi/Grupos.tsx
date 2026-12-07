@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { HardHat, Loader2, Pencil, Plus, UsersRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { HardHat, Loader2, Pencil, Plus, Search, UsersRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -143,6 +143,7 @@ export default function Grupos() {
   const [grupos, setGrupos] = useState<EpiGrupo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState<EpiGrupo | "novo" | null>(null);
+  const [busca, setBusca] = useState("");
 
   async function carregar() {
     setCarregando(true);
@@ -168,6 +169,14 @@ export default function Grupos() {
     }
   }
 
+  const gruposFiltrados = useMemo(() => {
+    const alvo = busca.trim().toLowerCase();
+    if (!alvo) return grupos;
+    return grupos.filter(
+      (g) => g.nome.toLowerCase().includes(alvo) || (g.descricao ?? "").toLowerCase().includes(alvo) || g.tipos_nomes.some((n) => n.toLowerCase().includes(alvo))
+    );
+  }, [grupos, busca]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -186,6 +195,18 @@ export default function Grupos() {
         )}
       </div>
 
+      {!carregando && grupos.length > 0 && (
+        <div className="relative">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome, descrição ou EPI"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+          />
+        </div>
+      )}
+
       {carregando ? (
         <div className="flex items-center justify-center gap-2 py-16 text-slate-400">
           <Loader2 size={16} className="animate-spin" />
@@ -196,9 +217,14 @@ export default function Grupos() {
           <UsersRound size={26} />
           <p className="text-sm">Nenhum grupo cadastrado ainda.</p>
         </div>
+      ) : gruposFiltrados.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
+          <Search size={26} />
+          <p className="text-sm">Nenhum grupo encontrado.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {grupos.map((g) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {gruposFiltrados.map((g) => (
             <div
               key={g.id}
               className={cn(
