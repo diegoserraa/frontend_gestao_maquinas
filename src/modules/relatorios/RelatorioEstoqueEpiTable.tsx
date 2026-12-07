@@ -88,7 +88,7 @@ type Props = {
 
 export function RelatorioEstoqueEpiTable({ dados, loading = false }: Props) {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(5);
 
   // mesma ordem do Excel: agrupado por tipo de EPI (sem intercalar tipos
   // diferentes por data), senão o "saldo depois" parece pular sem sentido

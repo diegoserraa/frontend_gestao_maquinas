@@ -579,13 +579,13 @@ export default function Catalogo() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">Catálogo de tipos de EPI, com CA, vida útil e estoque em mãos.</p>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           {podeVerRelatorio && (
             <button
               type="button"
               onClick={() => setMostrarRastreabilidade((v) => !v)}
               className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium shadow-sm",
+                "inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-sm sm:w-auto sm:py-2",
                 mostrarRastreabilidade ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
               )}
             >
@@ -597,7 +597,7 @@ export default function Catalogo() {
             <button
               type="button"
               onClick={() => setEditando("novo")}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2.5 text-xs font-medium text-white shadow-sm sm:w-auto sm:py-2"
             >
               <Plus size={14} /> Novo tipo
             </button>
@@ -655,12 +655,12 @@ export default function Catalogo() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
               <Button
                 type="button"
                 onClick={() => relatorioEstoque.visualizar(filtrosEstoque)}
                 disabled={relatorioEstoque.loading}
-                className="h-9 gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+                className="h-10 w-full gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white sm:h-9 sm:w-auto"
               >
                 {relatorioEstoque.loading ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} Visualizar
               </Button>
@@ -671,7 +671,7 @@ export default function Catalogo() {
                     variant="outline"
                     onClick={() => relatorioEstoque.exportar(filtrosEstoque)}
                     disabled={relatorioEstoque.exportando}
-                    className="h-9 gap-1.5"
+                    className="h-10 w-full gap-1.5 sm:h-9 sm:w-auto"
                   >
                     {relatorioEstoque.exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Exportar Excel
                   </Button>
@@ -680,7 +680,7 @@ export default function Catalogo() {
                     variant="outline"
                     onClick={baixarPdfEstoque}
                     disabled={baixandoPdf || relatorioEstoque.dados.length === 0}
-                    className="h-9 gap-1.5"
+                    className="h-10 w-full gap-1.5 sm:h-9 sm:w-auto"
                   >
                     {baixandoPdf ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Baixar PDF
                   </Button>
