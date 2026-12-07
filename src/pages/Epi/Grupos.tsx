@@ -209,7 +209,7 @@ export default function Grupos() {
               {/* faixa de destaque no topo — mesmo gradiente da marca usado no
                   modal, dá o "selo" visual de card premium sem precisar de
                   mais nenhuma cor nova no sistema */}
-              <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 to-indigo-600" />
+              <div className="h-1 w-full bg-gradient-to-r from-blue-600 to-indigo-600" />
 
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">

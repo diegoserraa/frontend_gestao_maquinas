@@ -704,37 +704,73 @@ export default function Catalogo() {
           <p className="text-sm">Nenhum tipo de EPI cadastrado ainda.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {tipos.map((t) => {
             const ca = statusCa(t);
             return (
-              <div key={t.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium text-slate-800">{t.nome}</p>
-                    {ca && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", ca.className)}>{ca.label}</span>}
-                    <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusEstoque(t))}>
-                      {t.estoque_atual} em estoque
+              <div
+                key={t.id}
+                className={cn(
+                  "group relative flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg",
+                  t.ativo ? "border-slate-200" : "border-slate-200 opacity-60"
+                )}
+              >
+                {/* mesma faixa de destaque e mesmo cartão vertical do Grupos —
+                    linguagem visual única pro módulo inteiro */}
+                <div className="h-1 w-full bg-gradient-to-r from-blue-600 to-indigo-600" />
+
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-200">
+                        <HardHat size={20} />
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <p className="truncate text-sm font-semibold text-slate-800">{t.nome}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          {[t.ca ? `CA ${t.ca}` : null, t.vida_util_dias ? `troca a cada ${t.vida_util_dias}d` : null].filter(Boolean).join(" · ") ||
+                            "Sem CA cadastrado"}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                        t.ativo ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                      )}
+                    >
+                      {t.ativo ? "Ativo" : "Inativo"}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-slate-500">
-                    {[t.ca ? `CA ${t.ca}` : null, t.vida_util_dias ? `troca a cada ${t.vida_util_dias}d` : null].filter(Boolean).join(" · ") || "-"}
-                  </p>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {ca && <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", ca.className)}>{ca.label}</span>}
+                    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold", statusEstoque(t))}>
+                      <Boxes size={11} /> {t.estoque_atual} em estoque
+                    </span>
+                  </div>
                 </div>
+
                 {podeEditar && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMovimentando(t)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-blue-300 hover:text-blue-600"
-                      title="Movimentar estoque"
-                    >
-                      <Boxes size={13} /> Estoque
-                    </button>
-                    <button type="button" onClick={() => setEditando(t)} className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-600" title="Editar">
-                      <Pencil size={14} />
-                    </button>
-                    <Switch checked={t.ativo} onCheckedChange={() => alternarStatus(t)} label={t.ativo ? "Ativo" : "Inativo"} />
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+                    <Switch checked={t.ativo} onCheckedChange={() => alternarStatus(t)} label={`Marcar como ${t.ativo ? "inativo" : "ativo"}`} />
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setMovimentando(t)}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                        title="Movimentar estoque"
+                      >
+                        <Boxes size={13} /> Estoque
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditando(t)}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                      >
+                        <Pencil size={13} /> Editar
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
