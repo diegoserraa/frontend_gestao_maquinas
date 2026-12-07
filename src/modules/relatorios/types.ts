@@ -114,6 +114,8 @@ export type EstoqueEpiRelatorioItem = {
   quantidade: number | string | null;
   detalhe: string | null;
   responsavel_nome: string | null;
+  /** quanto ficou em estoque depois desse evento — null em troca_ca, que não move quantidade */
+  saldo_apos: number | string | null;
   empresa_nome: string;
 };
 

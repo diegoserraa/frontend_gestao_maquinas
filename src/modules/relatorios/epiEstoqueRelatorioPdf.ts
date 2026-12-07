@@ -23,15 +23,17 @@ const RODAPE_Y = 289;
 const LIMITE_Y = 272;
 
 const COL_DATA_X = MARGEM;
-const COL_DATA_W = 28;
+const COL_DATA_W = 26;
 const COL_TIPO_X = COL_DATA_X + COL_DATA_W;
-const COL_TIPO_W = 32;
+const COL_TIPO_W = 30;
 const COL_EVENTO_X = COL_TIPO_X + COL_TIPO_W;
-const COL_EVENTO_W = 22;
+const COL_EVENTO_W = 20;
 const COL_QTD_X = COL_EVENTO_X + COL_EVENTO_W;
-const COL_QTD_W = 16;
-const COL_DETALHE_X = COL_QTD_X + COL_QTD_W;
-const COL_DETALHE_W = MARGEM + LARGURA_UTIL - COL_DETALHE_X - 26;
+const COL_QTD_W = 14;
+const COL_SALDO_X = COL_QTD_X + COL_QTD_W;
+const COL_SALDO_W = 16;
+const COL_DETALHE_X = COL_SALDO_X + COL_SALDO_W;
+const COL_DETALHE_W = MARGEM + LARGURA_UTIL - COL_DETALHE_X - 24;
 const COL_RESP_X = COL_DETALHE_X + COL_DETALHE_W;
 
 type Doc = import("jspdf").jsPDF;
@@ -156,7 +158,8 @@ function cabecalhoTabela(doc: Doc, y: number): number {
   doc.text("TIPO DE EPI", COL_TIPO_X + 1.5, y + 4.8);
   doc.text("EVENTO", COL_EVENTO_X + 1.5, y + 4.8);
   doc.text("QTD.", COL_QTD_X + COL_QTD_W - 1.5, y + 4.8, { align: "right" });
-  doc.text("DETALHE", COL_DETALHE_X + 1.5, y + 4.8);
+  doc.text("SALDO", COL_SALDO_X + COL_SALDO_W - 1.5, y + 4.8, { align: "right" });
+  doc.text("O QUE ACONTECEU", COL_DETALHE_X + 1.5, y + 4.8);
   doc.text("RESPONSÁVEL", COL_RESP_X + 1.5, y + 4.8);
 
   doc.setDrawColor(...COR_BORDA);
@@ -214,6 +217,12 @@ function desenharLinha(doc: Doc, yInicial: number, item: EstoqueEpiRelatorioItem
     doc.text("-", COL_QTD_X + COL_QTD_W - 1.5, y + 5, { align: "right" });
   }
 
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...COR_TEXTO);
+  doc.text(item.saldo_apos === null || item.saldo_apos === undefined ? "-" : String(item.saldo_apos), COL_SALDO_X + COL_SALDO_W - 1.5, y + 5, {
+    align: "right",
+  });
+
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...COR_APOIO);
   doc.text(linhasDetalhe, COL_DETALHE_X + 1.5, y + 5, { lineHeightFactor: 1.3 });
@@ -223,7 +232,7 @@ function desenharLinha(doc: Doc, yInicial: number, item: EstoqueEpiRelatorioItem
   doc.setDrawColor(...COR_BORDA);
   doc.setLineWidth(0.2);
   doc.line(MARGEM, yFim, MARGEM + LARGURA_UTIL, yFim);
-  [MARGEM, COL_TIPO_X, COL_EVENTO_X, COL_QTD_X, COL_DETALHE_X, COL_RESP_X, MARGEM + LARGURA_UTIL].forEach((x) => doc.line(x, y, x, yFim));
+  [MARGEM, COL_TIPO_X, COL_EVENTO_X, COL_QTD_X, COL_SALDO_X, COL_DETALHE_X, COL_RESP_X, MARGEM + LARGURA_UTIL].forEach((x) => doc.line(x, y, x, yFim));
 
   return yFim;
 }
@@ -266,8 +275,12 @@ export async function gerarPdfEstoqueEpi({ empresaNome, periodoLabel, tipoFiltra
   doc.setFont("helvetica", "italic");
   doc.setFontSize(7.5);
   doc.setTextColor(...COR_APOIO);
-  doc.text("Legenda:  Entrada = recebido   ·   Saída = baixado   ·   Troca CA = atualização de certificado", MARGEM, y);
-  y += 6;
+  const linhasLegenda = doc.splitTextToSize(
+    "Legenda:  Entrada = chegou estoque novo   ·   Saída = saiu (uso, perda, descarte)   ·   Troca CA = só o certificado, não muda a quantidade   ·   Saldo = quanto ficou em estoque depois desse evento",
+    LARGURA_UTIL
+  ) as string[];
+  doc.text(linhasLegenda, MARGEM, y, { lineHeightFactor: 1.3 });
+  y += 4.2 * linhasLegenda.length + 2;
 
   y = cabecalhoTabela(doc, y);
   itens.forEach((item, i) => {

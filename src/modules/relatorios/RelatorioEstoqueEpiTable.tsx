@@ -61,10 +61,15 @@ function EventoCard({ item }: { item: EstoqueEpiRelatorioItem }) {
         {item.quantidade !== null && (
           <p className="mt-2 text-sm font-bold text-slate-700">
             {item.evento === "entrada" ? "+" : "-"}
-            {item.quantidade}
+            {item.quantidade} unidade{Number(item.quantidade) === 1 ? "" : "s"}
           </p>
         )}
         {item.detalhe && <p className="mt-1 text-xs text-slate-500">{item.detalhe}</p>}
+        {item.saldo_apos !== null && (
+          <p className="mt-1 text-xs text-slate-400">
+            Ficou com <span className="font-semibold text-slate-600">{item.saldo_apos}</span> em estoque
+          </p>
+        )}
 
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
           <span className="text-[11px] text-slate-500 truncate">{item.responsavel_nome ?? "-"}</span>
@@ -113,7 +118,8 @@ export function RelatorioEstoqueEpiTable({ dados, loading = false }: Props) {
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Tipo de EPI</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Evento</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Quantidade</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Detalhe</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Saldo depois</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">O que aconteceu</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Responsável</TableHead>
                 </TableRow>
               </TableHeader>
@@ -121,7 +127,7 @@ export function RelatorioEstoqueEpiTable({ dados, loading = false }: Props) {
               <TableBody>
                 {paginatedData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center text-sm text-slate-500">
+                    <TableCell colSpan={7} className="h-24 text-center text-sm text-slate-500">
                       Nenhum evento encontrado.
                     </TableCell>
                   </TableRow>
@@ -143,6 +149,9 @@ export function RelatorioEstoqueEpiTable({ dados, loading = false }: Props) {
                           }`}
                         >
                           {item.quantidade === null ? "-" : `${item.evento === "entrada" ? "+" : "-"}${item.quantidade}`}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-500 text-right tabular-nums">
+                          {item.saldo_apos === null ? "-" : item.saldo_apos}
                         </TableCell>
                         <TableCell className="text-xs text-slate-600 max-w-[280px] truncate" title={item.detalhe ?? undefined}>
                           {item.detalhe ?? "-"}

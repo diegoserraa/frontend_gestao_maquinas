@@ -618,6 +618,12 @@ export default function Catalogo() {
             <p className="text-xs text-slate-500">
               Linha do tempo de entradas, saídas e trocas de CA de todos os tipos — pronta pra auditoria ou prestação de contas.
             </p>
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+              <span className="font-semibold text-emerald-600">Entrada</span> = chegou estoque novo ·{" "}
+              <span className="font-semibold text-rose-600">Saída</span> = saiu (uso, perda, descarte) ·{" "}
+              <span className="font-semibold text-blue-600">Troca de CA</span> = só troca o certificado, não muda a quantidade ·{" "}
+              <span className="font-semibold text-slate-600">Saldo depois</span> = quanto ficou em estoque após aquele evento.
+            </p>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <div className="space-y-1">
