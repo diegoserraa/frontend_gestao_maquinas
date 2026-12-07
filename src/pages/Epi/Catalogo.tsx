@@ -1,14 +1,35 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Boxes, HardHat, History, Loader2, Pencil, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Boxes,
+  ChevronDown,
+  Download,
+  Eye,
+  FileText,
+  HardHat,
+  History,
+  Loader2,
+  Pencil,
+  Plus,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DateInput } from "@/components/ui/date-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
+import { baixarArquivo } from "@/lib/baixarArquivo";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
+import { useRelatorio } from "@/hooks/useRelatorio";
+import { FILTROS_VAZIOS } from "@/modules/relatorios/types";
+import type { FiltrosRelatorio, EstoqueEpiRelatorioItem } from "@/modules/relatorios/types";
+import { RelatorioEstoqueEpiTable } from "@/modules/relatorios/RelatorioEstoqueEpiTable";
+import { gerarPdfEstoqueEpi } from "@/modules/relatorios/epiEstoqueRelatorioPdf";
 import {
   alternarStatusTipo,
   createTipo,
@@ -19,6 +40,26 @@ import {
   updateTipo,
 } from "@/modules/epi/epiService";
 import type { EpiCaHistorico, EpiEstoqueMovimento, EpiTipo, NovoEpiTipo, TipoMovimentoEstoque } from "@/modules/epi/epiTypes";
+
+const TODOS_TIPOS = "__todos__";
+
+function paraISODateEstoque(d: Date): string {
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function filtrosUltimos30DiasEstoque(): FiltrosRelatorio {
+  const hoje = new Date();
+  const trintaDiasAtras = new Date(hoje);
+  trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
+  return { ...FILTROS_VAZIOS, dataInicial: paraISODateEstoque(trintaDiasAtras), dataFinal: paraISODateEstoque(hoje) };
+}
+
+function formatarDataCurta(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
+}
 
 function statusCa(tipo: EpiTipo): { label: string; className: string } | null {
   if (!tipo.validade_ca) return null;
@@ -469,11 +510,17 @@ function EstoqueModal({ tipo, onClose, onSalvo }: { tipo: EpiTipo | null; onClos
 export default function Catalogo() {
   const { pode } = usePermissoes();
   const podeEditar = pode("epi.gerenciar_cadastro");
+  const podeVerRelatorio = pode("relatorios.ver");
 
   const [tipos, setTipos] = useState<EpiTipo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState<EpiTipo | "novo" | null>(null);
   const [movimentando, setMovimentando] = useState<EpiTipo | null>(null);
+
+  const [mostrarRastreabilidade, setMostrarRastreabilidade] = useState(false);
+  const [filtrosEstoque, setFiltrosEstoque] = useState<FiltrosRelatorio>(filtrosUltimos30DiasEstoque);
+  const [baixandoPdf, setBaixandoPdf] = useState(false);
+  const relatorioEstoque = useRelatorio<EstoqueEpiRelatorioItem>("/epi-estoque/preview", "/epi-estoque", "estoque-de-epi.xlsx");
 
   async function carregar() {
     setCarregando(true);
@@ -490,6 +537,35 @@ export default function Catalogo() {
     carregar();
   }, []);
 
+  useEffect(() => {
+    if (!mostrarRastreabilidade || relatorioEstoque.dados.length > 0) return;
+    relatorioEstoque.visualizar(filtrosUltimos30DiasEstoque());
+    // só na primeira vez que o painel abre — depois quem decide quando buscar de novo é o botão "Visualizar"
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mostrarRastreabilidade]);
+
+  async function baixarPdfEstoque() {
+    setBaixandoPdf(true);
+    try {
+      const tipoSelecionado = tipos.find((t) => String(t.id) === filtrosEstoque.tipoEpiId);
+      const periodoLabel =
+        filtrosEstoque.dataInicial && filtrosEstoque.dataFinal
+          ? `${formatarDataCurta(filtrosEstoque.dataInicial)} a ${formatarDataCurta(filtrosEstoque.dataFinal)}`
+          : "Todo o período";
+      const pdf = await gerarPdfEstoqueEpi({
+        empresaNome: relatorioEstoque.dados[0]?.empresa_nome ?? "-",
+        periodoLabel,
+        tipoFiltradoLabel: tipoSelecionado ? tipoSelecionado.nome : "Todos os tipos",
+        itens: relatorioEstoque.dados,
+      });
+      baixarArquivo(pdf, "estoque-de-epi.pdf");
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Erro ao gerar PDF");
+    } finally {
+      setBaixandoPdf(false);
+    }
+  }
+
   async function alternarStatus(t: EpiTipo) {
     try {
       await alternarStatusTipo(t.id, !t.ativo);
@@ -503,16 +579,113 @@ export default function Catalogo() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">Catálogo de tipos de EPI, com CA, vida útil e estoque em mãos.</p>
-        {podeEditar && (
-          <button
-            type="button"
-            onClick={() => setEditando("novo")}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm sm:w-auto"
-          >
-            <Plus size={14} /> Novo tipo
-          </button>
-        )}
+        <div className="flex gap-2">
+          {podeVerRelatorio && (
+            <button
+              type="button"
+              onClick={() => setMostrarRastreabilidade((v) => !v)}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium shadow-sm",
+                mostrarRastreabilidade ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+              )}
+            >
+              <History size={14} /> Rastreabilidade
+              <ChevronDown size={14} className={cn("transition-transform", mostrarRastreabilidade && "rotate-180")} />
+            </button>
+          )}
+          {podeEditar && (
+            <button
+              type="button"
+              onClick={() => setEditando("novo")}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm sm:w-auto"
+            >
+              <Plus size={14} /> Novo tipo
+            </button>
+          )}
+        </div>
       </div>
+
+      {mostrarRastreabilidade && podeVerRelatorio && (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="h-1 w-full bg-gradient-to-r from-slate-400 to-slate-500" />
+          <div className="space-y-3 p-3.5 sm:p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+                <History size={14} />
+              </span>
+              Rastreabilidade de estoque
+            </div>
+            <p className="text-xs text-slate-500">
+              Linha do tempo de entradas, saídas e trocas de CA de todos os tipos — pronta pra auditoria ou prestação de contas.
+            </p>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Data inicial</label>
+                <DateInput value={filtrosEstoque.dataInicial} onChange={(v) => setFiltrosEstoque((f) => ({ ...f, dataInicial: v }))} />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Data final</label>
+                <DateInput value={filtrosEstoque.dataFinal} onChange={(v) => setFiltrosEstoque((f) => ({ ...f, dataFinal: v }))} />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Tipo de EPI</label>
+                <Select
+                  value={filtrosEstoque.tipoEpiId || TODOS_TIPOS}
+                  onValueChange={(v) => setFiltrosEstoque((f) => ({ ...f, tipoEpiId: v === TODOS_TIPOS ? "" : v }))}
+                >
+                  <SelectTrigger className="h-10 w-full bg-white">
+                    <SelectValue placeholder="Todos os tipos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS_TIPOS}>Todos os tipos</SelectItem>
+                    {tipos.map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>
+                        {t.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                onClick={() => relatorioEstoque.visualizar(filtrosEstoque)}
+                disabled={relatorioEstoque.loading}
+                className="h-9 gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+              >
+                {relatorioEstoque.loading ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} Visualizar
+              </Button>
+              {pode("relatorios.exportar") && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => relatorioEstoque.exportar(filtrosEstoque)}
+                    disabled={relatorioEstoque.exportando}
+                    className="h-9 gap-1.5"
+                  >
+                    {relatorioEstoque.exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Exportar Excel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={baixarPdfEstoque}
+                    disabled={baixandoPdf || relatorioEstoque.dados.length === 0}
+                    className="h-9 gap-1.5"
+                  >
+                    {baixandoPdf ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Baixar PDF
+                  </Button>
+                </>
+              )}
+            </div>
+
+            <RelatorioEstoqueEpiTable dados={relatorioEstoque.dados} loading={relatorioEstoque.loading} />
+          </div>
+        </div>
+      )}
 
       {carregando ? (
         <div className="flex items-center justify-center gap-2 py-16 text-slate-400">
