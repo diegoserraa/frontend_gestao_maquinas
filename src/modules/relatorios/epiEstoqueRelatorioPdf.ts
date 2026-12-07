@@ -1,4 +1,5 @@
 import type { EstoqueEpiRelatorioItem } from "./types";
+import { agruparEstoqueEpiPorTipo, type GrupoEstoqueEpi } from "./agruparEstoqueEpi";
 import logoWordmarkUrl from "@/assets/brand/mymaq-wordmark.png";
 
 /**
@@ -22,18 +23,18 @@ const LARGURA_UTIL = 210 - MARGEM * 2;
 const RODAPE_Y = 289;
 const LIMITE_Y = 272;
 
+// sem coluna de "tipo de EPI" — o tipo vira o cabeçalho de cada grupo (ver
+// desenharFaixaGrupo), o que sobra bastante espaço pra "o que aconteceu"
 const COL_DATA_X = MARGEM;
 const COL_DATA_W = 26;
-const COL_TIPO_X = COL_DATA_X + COL_DATA_W;
-const COL_TIPO_W = 30;
-const COL_EVENTO_X = COL_TIPO_X + COL_TIPO_W;
-const COL_EVENTO_W = 20;
+const COL_EVENTO_X = COL_DATA_X + COL_DATA_W;
+const COL_EVENTO_W = 24;
 const COL_QTD_X = COL_EVENTO_X + COL_EVENTO_W;
-const COL_QTD_W = 14;
+const COL_QTD_W = 16;
 const COL_SALDO_X = COL_QTD_X + COL_QTD_W;
-const COL_SALDO_W = 16;
+const COL_SALDO_W = 18;
 const COL_DETALHE_X = COL_SALDO_X + COL_SALDO_W;
-const COL_DETALHE_W = MARGEM + LARGURA_UTIL - COL_DETALHE_X - 24;
+const COL_DETALHE_W = MARGEM + LARGURA_UTIL - COL_DETALHE_X - 26;
 const COL_RESP_X = COL_DETALHE_X + COL_DETALHE_W;
 
 type Doc = import("jspdf").jsPDF;
@@ -155,7 +156,6 @@ function cabecalhoTabela(doc: Doc, y: number): number {
   doc.setFontSize(7.3);
   doc.setTextColor(255, 255, 255);
   doc.text("DATA", COL_DATA_X + 1.5, y + 4.8);
-  doc.text("TIPO DE EPI", COL_TIPO_X + 1.5, y + 4.8);
   doc.text("EVENTO", COL_EVENTO_X + 1.5, y + 4.8);
   doc.text("QTD.", COL_QTD_X + COL_QTD_W - 1.5, y + 4.8, { align: "right" });
   doc.text("SALDO", COL_SALDO_X + COL_SALDO_W - 1.5, y + 4.8, { align: "right" });
@@ -166,6 +166,40 @@ function cabecalhoTabela(doc: Doc, y: number): number {
   doc.setLineWidth(0.3);
   doc.line(MARGEM, y, MARGEM, y + altura);
   doc.line(MARGEM + LARGURA_UTIL, y, MARGEM + LARGURA_UTIL, y + altura);
+
+  return y + altura;
+}
+
+/** Faixa de seção entre um tipo de EPI e outro — equivalente ao cabeçalho de
+ * grupo da tabela em tela (RelatorioEstoqueEpiTable). Sem agrupar por tipo,
+ * eventos de tipos diferentes ficam intercalados numa lista só por data e o
+ * saldo corrido parece "pular" sem sentido pra quem está lendo. */
+function desenharFaixaGrupo(doc: Doc, yInicial: number, grupo: GrupoEstoqueEpi, logo: Logo, identificacao: string): number {
+  const altura = 8;
+  // garante espaço pra faixa + cabeçalho da tabela + pelo menos 1 linha, pra
+  // não deixar o nome do tipo "órfão" sozinho no fim da página
+  const y = garantirEspaco(doc, yInicial, altura + 7 + 10, logo, identificacao);
+
+  doc.setFillColor(226, 232, 240); // slate-200
+  doc.rect(MARGEM, y, LARGURA_UTIL, altura, "F");
+  doc.setDrawColor(...COR_BORDA);
+  doc.setLineWidth(0.3);
+  doc.rect(MARGEM, y, LARGURA_UTIL, altura);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(...COR_TEXTO);
+  doc.text(grupo.tipoNome, MARGEM + 2.5, y + 5.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.3);
+  doc.setTextColor(...COR_APOIO);
+  const totalEventos = grupo.itens.length;
+  const partes = [`${totalEventos} evento${totalEventos === 1 ? "" : "s"}`];
+  if (grupo.saldoAtual !== null && grupo.saldoAtual !== undefined) {
+    partes.push(`saldo após o último evento: ${grupo.saldoAtual}`);
+  }
+  doc.text(partes.join("   ·   "), MARGEM + LARGURA_UTIL - 2.5, y + 5.5, { align: "right" });
 
   return y + altura;
 }
@@ -181,11 +215,10 @@ function paraPdf(texto: string): string {
 
 function desenharLinha(doc: Doc, yInicial: number, item: EstoqueEpiRelatorioItem, zebra: boolean, logo: Logo, identificacao: string): number {
   const info = EVENTO_INFO[item.evento];
-  const linhasTipo = doc.splitTextToSize(item.tipo_nome, COL_TIPO_W - 6) as string[];
   const linhasDetalhe = doc.splitTextToSize(paraPdf(item.detalhe || "-"), COL_DETALHE_W - 7) as string[];
   const linhasResp = doc.splitTextToSize(item.responsavel_nome || "-", MARGEM + LARGURA_UTIL - COL_RESP_X - 7) as string[];
 
-  const linhasConteudo = Math.max(linhasTipo.length, linhasDetalhe.length, linhasResp.length, 1);
+  const linhasConteudo = Math.max(linhasDetalhe.length, linhasResp.length, 1);
   const altura = Math.max(linhasConteudo * 4.2 + 4, 10);
 
   let y = garantirEspaco(doc, yInicial, altura, logo, identificacao);
@@ -199,9 +232,6 @@ function desenharLinha(doc: Doc, yInicial: number, item: EstoqueEpiRelatorioItem
   doc.setFontSize(7.8);
   doc.setTextColor(...COR_APOIO);
   doc.text(formatarDataHora(item.data), COL_DATA_X + 1.5, y + 5, { lineHeightFactor: 1.3 });
-
-  doc.setTextColor(...COR_TEXTO);
-  doc.text(linhasTipo, COL_TIPO_X + 1.5, y + 5, { lineHeightFactor: 1.3 });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.3);
@@ -232,7 +262,7 @@ function desenharLinha(doc: Doc, yInicial: number, item: EstoqueEpiRelatorioItem
   doc.setDrawColor(...COR_BORDA);
   doc.setLineWidth(0.2);
   doc.line(MARGEM, yFim, MARGEM + LARGURA_UTIL, yFim);
-  [MARGEM, COL_TIPO_X, COL_EVENTO_X, COL_QTD_X, COL_SALDO_X, COL_DETALHE_X, COL_RESP_X, MARGEM + LARGURA_UTIL].forEach((x) => doc.line(x, y, x, yFim));
+  [MARGEM, COL_EVENTO_X, COL_QTD_X, COL_SALDO_X, COL_DETALHE_X, COL_RESP_X, MARGEM + LARGURA_UTIL].forEach((x) => doc.line(x, y, x, yFim));
 
   return yFim;
 }
@@ -282,9 +312,14 @@ export async function gerarPdfEstoqueEpi({ empresaNome, periodoLabel, tipoFiltra
   doc.text(linhasLegenda, MARGEM, y, { lineHeightFactor: 1.3 });
   y += 4.2 * linhasLegenda.length + 2;
 
-  y = cabecalhoTabela(doc, y);
-  itens.forEach((item, i) => {
-    y = desenharLinha(doc, y, item, i % 2 === 1, logo, identificacao);
+  const grupos = agruparEstoqueEpiPorTipo(itens);
+  grupos.forEach((grupo) => {
+    y = desenharFaixaGrupo(doc, y, grupo, logo, identificacao);
+    y = cabecalhoTabela(doc, y);
+    grupo.itens.forEach((item, i) => {
+      y = desenharLinha(doc, y, item, i % 2 === 1, logo, identificacao);
+    });
+    y += 3;
   });
 
   if (itens.length === 0) {
