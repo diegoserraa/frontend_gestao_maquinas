@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { TooltipContentProps } from "recharts/types/component/Tooltip";
 import {
   AlertTriangle,
   Boxes,
@@ -110,6 +111,24 @@ function Secao({
   );
 }
 
+/** Tooltip custom do gráfico de entregas — em vez do balão cinza padrão do
+ * recharts, um cartão no mesmo estilo visual do resto do sistema (borda,
+ * sombra, texto em linguagem natural em vez de só o número cru). */
+function TooltipEntregas({ active, payload, label }: TooltipContentProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const total = Number(payload[0]?.value ?? 0);
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-lg">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="mt-0.5 text-sm font-bold text-slate-800">
+        {total} entrega{total === 1 ? "" : "s"} de EPI
+      </p>
+      <p className="text-[11px] text-slate-500">registrada{total === 1 ? "" : "s"} nesse mês</p>
+    </div>
+  );
+}
+
 function Vazio({ texto }: { texto: string }) {
   return <p className="py-3 text-center text-xs text-slate-400">{texto}</p>;
 }
@@ -204,11 +223,7 @@ export default function Relatorio() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="rotulo" tick={{ fontSize: 11, fill: "#94a3b8" }} stroke="#e2e8f0" />
                 <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} width={28} stroke="#e2e8f0" allowDecimals={false} />
-                <Tooltip
-                  formatter={(valor) => [`${valor} entrega(s)`, ""]}
-                  labelStyle={{ fontSize: 11, color: "#64748b" }}
-                  contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #e2e8f0" }}
-                />
+                <Tooltip content={TooltipEntregas} cursor={{ fill: "#f1f5f9" }} />
                 <Bar dataKey="total" fill="url(#gradienteEntregas)" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
