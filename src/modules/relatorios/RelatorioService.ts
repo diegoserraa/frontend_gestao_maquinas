@@ -35,6 +35,10 @@ function montarQueryString(filtros: FiltrosRelatorio): string {
     params.set("apenasParada", "true");
   }
 
+  if (filtros.tipoEpiId) {
+    params.set("tipoId", String(filtros.tipoEpiId));
+  }
+
   const query = params.toString();
 
   return query ? `?${query}` : "";

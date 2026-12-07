@@ -16,6 +16,8 @@ export type FiltrosRelatorio = {
   maquinaId: string; // "" = todas
   // só usado no Histórico de O.S. — Indicadores por Máquina ignora
   apenasParada?: boolean;
+  // só usado no relatório de Rastreabilidade de Estoque de EPI
+  tipoEpiId?: string; // "" = todos os tipos
 };
 
 export const FILTROS_VAZIOS: FiltrosRelatorio = {
@@ -24,6 +26,7 @@ export const FILTROS_VAZIOS: FiltrosRelatorio = {
   setorId: "",
   maquinaId: "",
   apenasParada: false,
+  tipoEpiId: "",
 };
 
 export type OrdemServicoRelatorioItem = {
@@ -97,6 +100,21 @@ export type InspecaoRelatorioItem = {
   os_canceladas: number | string;
   itens_reprovados?: string | null;
   situacao: "ok" | "pendente" | "resolvida" | "cancelada" | "sem_os";
+};
+
+/** Uma linha por EVENTO de rastreabilidade de estoque de EPI — entrada,
+ * saída (inclusive o encerramento de lote anterior) ou troca de CA, numa
+ * timeline só (o backend já faz o UNION entre movimentos e trocas de CA). */
+export type EstoqueEpiRelatorioItem = {
+  id: string;
+  data: string;
+  evento: "entrada" | "saida" | "troca_ca";
+  tipo_id: number;
+  tipo_nome: string;
+  quantidade: number | string | null;
+  detalhe: string | null;
+  responsavel_nome: string | null;
+  empresa_nome: string;
 };
 
 export type IndicadorMaquinaItem = {
