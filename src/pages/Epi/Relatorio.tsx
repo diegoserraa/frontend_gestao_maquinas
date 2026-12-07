@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 import { getRelatorio } from "@/modules/epi/epiService";
 import type { EpiRelatorio } from "@/modules/epi/epiTypes";
+import { ConsolidadoMesModal } from "@/components/modals/epi/ConsolidadoMesModal";
 
 const NOMES_MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -152,9 +153,11 @@ export default function Relatorio() {
   }, []);
 
   const dadosGrafico = useMemo(
-    () => dados?.entregasPorMes.map((m) => ({ rotulo: formatarMes(m.mes), total: m.total })) ?? [],
+    () => dados?.entregasPorMes.map((m) => ({ mes: m.mes, rotulo: formatarMes(m.mes), total: m.total })) ?? [],
     [dados]
   );
+
+  const [mesConsolidado, setMesConsolidado] = useState<string | null>(null);
 
   if (carregando) {
     return (
@@ -224,10 +227,22 @@ export default function Relatorio() {
                 <XAxis dataKey="rotulo" tick={{ fontSize: 11, fill: "#94a3b8" }} stroke="#e2e8f0" />
                 <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} width={28} stroke="#e2e8f0" allowDecimals={false} />
                 <Tooltip content={TooltipEntregas} cursor={{ fill: "#f1f5f9" }} />
-                <Bar dataKey="total" fill="url(#gradienteEntregas)" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+                <Bar
+                  dataKey="total"
+                  fill="url(#gradienteEntregas)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={48}
+                  isAnimationActive={false}
+                  className="cursor-pointer"
+                  onClick={(entry) => {
+                    const mes = (entry?.payload as { mes?: string } | undefined)?.mes;
+                    if (mes) setMesConsolidado(mes);
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <p className="mt-1.5 text-center text-[11px] text-slate-400">Clique numa barra pra ver o consolidado daquele mês</p>
         </Secao>
 
         <Secao titulo="Conformidade por grupo (GHE)" icone={UsersRound} cor="emerald">
@@ -347,6 +362,8 @@ export default function Relatorio() {
           <p className="text-sm font-medium">Tudo em dia — nenhuma pendência encontrada no momento.</p>
         </div>
       )}
+
+      <ConsolidadoMesModal mes={mesConsolidado} onClose={() => setMesConsolidado(null)} />
     </div>
   );
 }
