@@ -25,7 +25,12 @@ import { getPartnerCardColumns } from "@/modules/partner/partnerCardColumn";
 
 import { PartnerModal } from "@/components/modals/partner/AdicionarEditarPartner";
 
+import { usePermissoes } from "@/modules/permissoes/usePermissoes";
+
 export default function Partners() {
+  const { pode } = usePermissoes();
+  const permitir = { editar: pode("parceiros.editar"), excluir: pode("parceiros.excluir") };
+
   const [data, setData] =
     useState<Partner[]>([]);
 
@@ -116,38 +121,36 @@ export default function Partners() {
     }
   }
 
+  // Sem try/catch aqui de propósito: o PartnerModal é quem envolve esta
+  // chamada no try/catch dele, mostra o erro de verdade e mantém o modal
+  // aberto — engolir o erro aqui faria o modal achar que deu certo e
+  // fechar sozinho mesmo quando salvar falha.
   async function handleSave(
     dataForm: any
   ) {
-    try {
-      if (selectedPartner) {
-        await updatePartner(
-          selectedPartner.id,
-          dataForm
-        );
+    if (selectedPartner) {
+      await updatePartner(
+        selectedPartner.id,
+        dataForm
+      );
 
-        notify.success(
-          "Parceiro atualizado"
-        );
-      } else {
-        await createPartner(
-          dataForm
-        );
+      notify.success(
+        "Parceiro atualizado"
+      );
+    } else {
+      await createPartner(
+        dataForm
+      );
 
-        notify.success(
-          "Parceiro criado"
-        );
-      }
-
-      await loadPartners();
-
-      setOpenModal(false);
-      setSelectedPartner(undefined);
-    } catch {
-      notify.error(
-        "Erro ao salvar parceiro"
+      notify.success(
+        "Parceiro criado"
       );
     }
+
+    await loadPartners();
+
+    setOpenModal(false);
+    setSelectedPartner(undefined);
   }
 
   const filteredData =
@@ -190,6 +193,8 @@ export default function Partners() {
 
           onDelete:
             handleOpenDelete,
+
+          permitir,
         }),
       []
     );
@@ -206,9 +211,11 @@ export default function Partners() {
             setOpenModal(true);
           },
 
-          handleOpenDelete
+          handleOpenDelete,
+
+          permitir
         ),
-      []
+      [permitir.editar, permitir.excluir]
     );
 
   return (
@@ -226,7 +233,8 @@ export default function Partners() {
           </p>
         </div>
 
-        <button
+        {pode("parceiros.criar") && (
+<button
           onClick={() => {
             setSelectedPartner(
               undefined
@@ -249,6 +257,7 @@ export default function Partners() {
         >
           + Novo parceiro
         </button>
+)}
       </div>
 
       <div

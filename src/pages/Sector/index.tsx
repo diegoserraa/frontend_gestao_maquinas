@@ -24,6 +24,8 @@ import { getSectorCardColumns } from "../../modules/sector/sectorCardColumn";
 
 import { SectorModal } from "../../components/modals/sector/AdicionarEditarSector";
 
+import { usePermissoes } from "@/modules/permissoes/usePermissoes";
+
 export default function Sectors() {
   const [data, setData] = useState<Sector[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,9 @@ export default function Sectors() {
   const [pageSize, setPageSize] = useState(5);
 
   const [search, setSearch] = useState("");
+
+  const { pode } = usePermissoes();
+  const permitir = { editar: pode("setores.editar"), excluir: pode("setores.excluir") };
 
   const [openModal, setOpenModal] = useState(false);
 
@@ -95,39 +100,35 @@ export default function Sectors() {
     }
   }
 
+  // Sem try/catch aqui de propósito: o SectorModal é quem envolve esta
+  // chamada no try/catch dele, mostra o erro de verdade e mantém o modal
+  // aberto — engolir o erro aqui faria o modal achar que deu certo e
+  // fechar sozinho mesmo quando salvar falha.
   async function handleSave(dataForm: {
     nome: string;
     descricao: string;
   }) {
-    try {
-      if (selectedSector) {
-        await updateSector(
-          selectedSector.id,
-          dataForm
-        );
-
-        notify.success(
-          "Setor atualizado"
-        );
-      } else {
-        await createSector(dataForm);
-
-        notify.success(
-          "Setor criado"
-        );
-      }
-
-      await loadSectors();
-
-      setOpenModal(false);
-      setSelectedSector(undefined);
-    } catch (error) {
-      notify.error(
-        "Erro ao salvar setor"
+    if (selectedSector) {
+      await updateSector(
+        selectedSector.id,
+        dataForm
       );
 
-      console.error(error);
+      notify.success(
+        "Setor atualizado"
+      );
+    } else {
+      await createSector(dataForm);
+
+      notify.success(
+        "Setor criado"
+      );
     }
+
+    await loadSectors();
+
+    setOpenModal(false);
+    setSelectedSector(undefined);
   }
 
   const filteredData = useMemo(() => {
@@ -154,8 +155,10 @@ export default function Sectors() {
         },
 
         onDelete: handleOpenDelete,
+
+        permitir,
       }),
-    []
+    [permitir.editar, permitir.excluir]
   );
 
   const cardColumns = useMemo(
@@ -166,9 +169,11 @@ export default function Sectors() {
           setOpenModal(true);
         },
 
-        handleOpenDelete
+        handleOpenDelete,
+
+        permitir
       ),
-    []
+    [permitir.editar, permitir.excluir]
   );
 
   return (
@@ -187,7 +192,8 @@ export default function Sectors() {
           </p>
         </div>
 
-        <button
+        {pode("setores.criar") && (
+<button
           onClick={() => {
             setSelectedSector(undefined);
             setOpenModal(true);
@@ -207,6 +213,7 @@ export default function Sectors() {
         >
           + Novo setor
         </button>
+)}
       </div>
 
       {/* CONTAINER */}

@@ -22,8 +22,9 @@ import {
   uploadOSFechamentoAttachment,
 } from "@/modules/attachment/attachmentService";
 import { getPartners } from "@/modules/partner/partnerService";
+import { notify } from "@/lib/notify";
 import type { Partner } from "@/modules/partner/partnerTypes";
-import { Loader2, DollarSign, Search, Building2, X as XIcon } from "lucide-react";
+import { Loader2, Search, Building2, X as XIcon } from "lucide-react";
 
 type Props = {
   open: boolean;
@@ -31,6 +32,9 @@ type Props = {
   osId: number;
   // Quando true, exige seleção de parceiro + valor do parceiro pra finalizar
   isExterno?: boolean;
+  // Quando true, essa O.S. nasceu de um item reprovado na Inspeção — exige
+  // pelo menos uma foto de fechamento comprovando a correção
+  veioDeInspecao?: boolean;
   onConfirm: (
     resolucao: string,
     valorGasto: number,
@@ -77,6 +81,7 @@ export function FinalizarOrdemServicoModal({
   onClose,
   osId,
   isExterno = false,
+  veioDeInspecao = false,
   onConfirm,
 }: Props) {
   const [resolucao, setResolucao] = useState("");
@@ -110,7 +115,7 @@ export function FinalizarOrdemServicoModal({
       );
       setExistingAttachments(fechamento.map(anexoToExisting));
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao carregar os anexos");
     } finally {
       setLoadingAttachments(false);
     }
@@ -122,7 +127,7 @@ export function FinalizarOrdemServicoModal({
       const data = await getPartners();
       setPartners(data ?? []);
     } catch (err) {
-      console.error(err);
+      notify.error(err instanceof Error ? err.message : "Erro ao carregar parceiros");
     } finally {
       setLoadingPartners(false);
     }
@@ -185,6 +190,11 @@ export function FinalizarOrdemServicoModal({
       newErrors.parceiro = "Selecione o parceiro responsável pela execução.";
     }
 
+    if (veioDeInspecao && totalAnexos === 0) {
+      notify.error("Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a correção na aba Anexos antes de finalizar.");
+      return;
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
@@ -221,7 +231,7 @@ export function FinalizarOrdemServicoModal({
       setRemovedIds([]);
       onClose();
     } catch (err) {
-      console.error("[FinalizarOS] erro:", err);
+      notify.error(err instanceof Error ? err.message : "Erro ao finalizar a O.S.");
     } finally {
       setLoading(false);
     }
@@ -234,7 +244,8 @@ export function FinalizarOrdemServicoModal({
   const canSubmit =
     !loading &&
     resolucao.trim().length > 0 &&
-    (!isExterno || !!selectedPartner);
+    (!isExterno || !!selectedPartner) &&
+    (!veioDeInspecao || totalAnexos > 0);
 
   return (
     <Dialog
@@ -274,7 +285,7 @@ export function FinalizarOrdemServicoModal({
                 value="anexos"
                 className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
               >
-                Anexos{totalAnexos > 0 && ` (${totalAnexos})`}
+                Anexos{totalAnexos > 0 ? ` (${totalAnexos})` : veioDeInspecao ? " *" : ""}
               </TabsTrigger>
             </TabsList>
           </div>
@@ -457,6 +468,13 @@ export function FinalizarOrdemServicoModal({
             forceMount
             className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 mt-4 data-[state=inactive]:hidden"
           >
+            {veioDeInspecao && (
+              <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a
+                correção antes de finalizar.
+              </p>
+            )}
+
             {loadingAttachments ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 text-slate-400">
                 <Loader2 size={20} className="animate-spin" />
