@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
 
 import MainLayout from "@/components/layout/MainLayout";
@@ -46,6 +46,9 @@ const EpiColaboradorPerfil = lazy(() => import("@/pages/Epi/ColaboradorPerfil"))
 const EpiGrupos = lazy(() => import("@/pages/Epi/Grupos"));
 const EpiConformidade = lazy(() => import("@/pages/Epi/Conformidade"));
 const EpiRelatorio = lazy(() => import("@/pages/Epi/Relatorio"));
+const ConfiguracoesLayout = lazy(() => import("@/pages/Configuracoes/ConfiguracoesLayout"));
+const ConfiguracoesManutencao = lazy(() => import("@/pages/Configuracoes/Manutencao"));
+const ConfiguracoesMonitoramento = lazy(() => import("@/pages/Configuracoes/Monitoramento"));
 
 /** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
  * mesmo <Suspense> em cada uma das entradas abaixo. */
@@ -215,6 +218,19 @@ export const router = createBrowserRouter([
           },
           { path: "conformidade", element: comCarregamento(<EpiConformidade />) },
           { path: "relatorio", element: comCarregamento(<EpiRelatorio />) },
+        ],
+      },
+      {
+        path: "configuracoes",
+        element: (
+          <RotaComPermissao permissao="configuracoes.ver">
+            {comCarregamento(<ConfiguracoesLayout />)}
+          </RotaComPermissao>
+        ),
+        children: [
+          { index: true, element: <Navigate to="manutencao" replace /> },
+          { path: "manutencao", element: comCarregamento(<ConfiguracoesManutencao />) },
+          { path: "monitoramento", element: comCarregamento(<ConfiguracoesMonitoramento />) },
         ],
       },
       {

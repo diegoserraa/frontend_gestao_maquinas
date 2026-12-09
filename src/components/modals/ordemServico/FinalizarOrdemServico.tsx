@@ -35,6 +35,9 @@ type Props = {
   // Quando true, essa O.S. nasceu de um item reprovado na Inspeção — exige
   // pelo menos uma foto de fechamento comprovando a correção
   veioDeInspecao?: boolean;
+  // Configurações > Manutenção > "Exigir foto ao finalizar qualquer O.S." —
+  // mesma exigência de veioDeInspecao, só que pra TODA O.S., não só as de inspeção
+  exigirFoto?: boolean;
   onConfirm: (
     resolucao: string,
     valorGasto: number,
@@ -82,6 +85,7 @@ export function FinalizarOrdemServicoModal({
   osId,
   isExterno = false,
   veioDeInspecao = false,
+  exigirFoto = false,
   onConfirm,
 }: Props) {
   const [resolucao, setResolucao] = useState("");
@@ -190,8 +194,12 @@ export function FinalizarOrdemServicoModal({
       newErrors.parceiro = "Selecione o parceiro responsável pela execução.";
     }
 
-    if (veioDeInspecao && totalAnexos === 0) {
-      notify.error("Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a correção na aba Anexos antes de finalizar.");
+    if ((veioDeInspecao || exigirFoto) && totalAnexos === 0) {
+      notify.error(
+        veioDeInspecao
+          ? "Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a correção na aba Anexos antes de finalizar."
+          : "Anexe uma foto na aba Anexos antes de finalizar."
+      );
       return;
     }
 
@@ -245,7 +253,7 @@ export function FinalizarOrdemServicoModal({
     !loading &&
     resolucao.trim().length > 0 &&
     (!isExterno || !!selectedPartner) &&
-    (!veioDeInspecao || totalAnexos > 0);
+    (!(veioDeInspecao || exigirFoto) || totalAnexos > 0);
 
   return (
     <Dialog
@@ -285,7 +293,7 @@ export function FinalizarOrdemServicoModal({
                 value="anexos"
                 className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
               >
-                Anexos{totalAnexos > 0 ? ` (${totalAnexos})` : veioDeInspecao ? " *" : ""}
+                Anexos{totalAnexos > 0 ? ` (${totalAnexos})` : veioDeInspecao || exigirFoto ? " *" : ""}
               </TabsTrigger>
             </TabsList>
           </div>
@@ -468,10 +476,11 @@ export function FinalizarOrdemServicoModal({
             forceMount
             className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 mt-4 data-[state=inactive]:hidden"
           >
-            {veioDeInspecao && (
+            {(veioDeInspecao || exigirFoto) && (
               <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a
-                correção antes de finalizar.
+                {veioDeInspecao
+                  ? "Essa O.S. veio de um item reprovado na inspeção — anexe uma foto comprovando a correção antes de finalizar."
+                  : "Anexe uma foto antes de finalizar."}
               </p>
             )}
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   PlayCircle,
@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import PwaScanner from "@/components/pwa/PwaScanner";
 
 import { notify } from "@/lib/notify";
 import {
@@ -26,6 +27,8 @@ import {
   cancelarOS,
 } from "@/modules/ordemServico/ordemServicoService";
 import type { OrdemServico, Tecnico } from "@/modules/ordemServico/ordemServicoType";
+import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
+import { extrairIdDaMaquina } from "@/modules/machine/qrMaquina";
 
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { acoesDaOS } from "@/modules/ordemServico/regrasAcoesOS";
@@ -99,6 +102,18 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
 
 
   const [timelineAberta, setTimelineAberta] = useState(false);
+  const [exigirQrIniciar, setExigirQrIniciar] = useState(false);
+  const [exigirFotoFinalizar, setExigirFotoFinalizar] = useState(false);
+  const [scannerIniciarAberto, setScannerIniciarAberto] = useState(false);
+
+  useEffect(() => {
+    getConfiguracoes()
+      .then((config) => {
+        setExigirQrIniciar(config["os.exigir_qr_iniciar"] === "true");
+        setExigirFotoFinalizar(config["os.exigir_foto_finalizar"] === "true");
+      })
+      .catch(() => undefined);
+  }, []);
 
   // ── mesmas regras de sempre, copiadas 1:1 do OrdemServicoActions ──
 
@@ -139,15 +154,37 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
 
   async function handleIniciar(e: React.MouseEvent) {
     e.stopPropagation();
+    // empresa exige provar que o técnico está perto da máquina: abre o
+    // scanner em vez de chamar a API direto — quem valida de verdade
+    // (bateu com a máquina da O.S.?) é o backend, isso aqui só evita uma
+    // chamada que já se sabe que vai falhar
+    if (exigirQrIniciar) {
+      setScannerIniciarAberto(true);
+      return;
+    }
+    await confirmarIniciar();
+  }
+
+  async function confirmarIniciar(maquinaConfirmadaId?: number) {
     setIniciando(true);
     try {
-      await iniciarAtendimentoOS(os.id);
+      await iniciarAtendimentoOS(os.id, maquinaConfirmadaId);
       onRefresh("EM_ANDAMENTO");
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
     } finally {
       setIniciando(false);
     }
+  }
+
+  function handleScanIniciar(valorEscaneado: string) {
+    setScannerIniciarAberto(false);
+    const maquinaId = extrairIdDaMaquina(valorEscaneado);
+    if (maquinaId !== os.maquina_id) {
+      notify.error("Esse QR é de outra máquina — escaneie o QR da máquina certa pra iniciar o atendimento");
+      return;
+    }
+    confirmarIniciar(maquinaId);
   }
 
   async function handlePausar(motivo: string) {
@@ -354,6 +391,7 @@ async function handleConfirmarCancelamento(motivo: string) {
         osId={os.id}
         isExterno={isExterno}
         veioDeInspecao={os.veio_de_inspecao === true}
+        exigirFoto={exigirFotoFinalizar}
         onConfirm={handleFinalizar}
       />
 
@@ -388,6 +426,20 @@ async function handleConfirmarCancelamento(motivo: string) {
   onConfirm={handleConfirmarCancelamento}
 />
       )}
+
+      {/* "exigir QR pra iniciar" ligado nas Configurações: a tela cheia do
+          scanner, não uma chamada direta — a prova de proximidade é o
+          próprio ato de escanear agora, não um scan de minutos atrás */}
+      {scannerIniciarAberto &&
+        createPortal(
+          <PwaScanner
+            titulo="Escanear máquina"
+            subtitulo="Aponte para o QR da máquina pra iniciar o atendimento"
+            onScan={handleScanIniciar}
+            onClose={() => setScannerIniciarAberto(false)}
+          />,
+          document.body
+        )}
     </div>
   );
 }

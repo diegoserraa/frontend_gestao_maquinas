@@ -1,7 +1,9 @@
 import { Eye, ClipboardList, HardHat } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import PwaScanner from "@/components/pwa/PwaScanner";
 
 import { notify } from "@/lib/notify";
 import {
@@ -18,6 +20,8 @@ import type { OrdemServico } from "../machineDetails/machineDetailsTypes";
 import type { Tecnico } from "./ordemServicoType";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { acoesDaOS } from "./regrasAcoesOS";
+import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
+import { extrairIdDaMaquina } from "@/modules/machine/qrMaquina";
 
 import { FinalizarOrdemServicoModal } from "../../components/modals/ordemServico/FinalizarOrdemServico";
 import { CancelarOrdemServicoModal } from "../../components/modals/ordemServico/CancelarOrdemServico";
@@ -56,6 +60,48 @@ export function OrdemServicoActions({
   const [openCancelar, setOpenCancelar] = useState(false);
   const [openPausar, setOpenPausar] = useState(false);
   const [tecnicoSelecionado, setTecnicoSelecionado] = useState("");
+  const [exigirQrIniciar, setExigirQrIniciar] = useState(false);
+  const [exigirFotoFinalizar, setExigirFotoFinalizar] = useState(false);
+  const [osParaIniciar, setOsParaIniciar] = useState<OrdemServico | null>(null);
+
+  useEffect(() => {
+    getConfiguracoes()
+      .then((config) => {
+        setExigirQrIniciar(config["os.exigir_qr_iniciar"] === "true");
+        setExigirFotoFinalizar(config["os.exigir_foto_finalizar"] === "true");
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function confirmarIniciar(ordemAlvo: OrdemServico, maquinaConfirmadaId?: number) {
+    try {
+      await iniciarAtendimentoOS(ordemAlvo.id, maquinaConfirmadaId);
+      onRefresh?.("EM_ANDAMENTO");
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
+    }
+  }
+
+  function handleIniciarClick(ordemAlvo: OrdemServico) {
+    if (exigirQrIniciar) {
+      setOsParaIniciar(ordemAlvo);
+      return;
+    }
+    confirmarIniciar(ordemAlvo);
+  }
+
+  function handleScanIniciar(valorEscaneado: string) {
+    const ordemAlvo = osParaIniciar;
+    setOsParaIniciar(null);
+    if (!ordemAlvo) return;
+
+    const maquinaId = extrairIdDaMaquina(valorEscaneado);
+    if (maquinaId !== ordemAlvo.maquina_id) {
+      notify.error("Esse QR é de outra máquina — escaneie o QR da máquina certa pra iniciar o atendimento");
+      return;
+    }
+    confirmarIniciar(ordemAlvo, maquinaId);
+  }
 
 
   const { pode, podeQualquer, role } = usePermissoes();
@@ -244,14 +290,9 @@ export function OrdemServicoActions({
 
           {podeIniciar && (
             <button
-              onClick={async (e) => {
+              onClick={(e) => {
                 e.stopPropagation();
-                try {
-                  await iniciarAtendimentoOS(ordem.id);
-                  onRefresh?.("EM_ANDAMENTO"); // 👈
-                } catch (err) {
-                  notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
-                }
+                handleIniciarClick(ordem);
               }}
               className="w-full h-10 rounded-lg bg-amber-500 text-white text-sm font-medium hover:bg-amber-600"
             >
@@ -356,6 +397,7 @@ export function OrdemServicoActions({
     osId={osSelecionada.id}
     isExterno={osSelecionada.execucao_externa === true}
     veioDeInspecao={osSelecionada.veio_de_inspecao === true}
+    exigirFoto={exigirFotoFinalizar}
     onConfirm={handleFinalizar}
   />
 )}
@@ -418,14 +460,9 @@ export function OrdemServicoActions({
 
           {podeIniciar && (
             <button
-              onClick={async (e) => {
+              onClick={(e) => {
                 e.stopPropagation();
-                try {
-                  await iniciarAtendimentoOS(ordem.id);
-                  onRefresh?.("EM_ANDAMENTO"); // 👈
-                } catch (err) {
-                  notify.error(err instanceof Error ? err.message : "Erro ao iniciar atendimento");
-                }
+                handleIniciarClick(ordem);
               }}
               className="rounded px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-100"
             >
@@ -531,6 +568,7 @@ export function OrdemServicoActions({
     osId={osSelecionada.id}
     isExterno={osSelecionada.execucao_externa === true}
     veioDeInspecao={osSelecionada.veio_de_inspecao === true}
+    exigirFoto={exigirFotoFinalizar}
     onConfirm={handleFinalizar}
   />
 )}
@@ -554,6 +592,18 @@ export function OrdemServicoActions({
   }}
   onConfirm={handleCancelar}
 />
+
+{/* "exigir QR pra iniciar" ligado nas Configurações */}
+{osParaIniciar &&
+  createPortal(
+    <PwaScanner
+      titulo="Escanear máquina"
+      subtitulo="Aponte para o QR da máquina pra iniciar o atendimento"
+      onScan={handleScanIniciar}
+      onClose={() => setOsParaIniciar(null)}
+    />,
+    document.body
+  )}
     </>
   );
 }

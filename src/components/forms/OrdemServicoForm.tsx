@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
+import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
 
 import { Settings, Gauge, OctagonPause } from "lucide-react";
 
@@ -79,6 +80,21 @@ export function OrdemServicoForm({
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof OrdemServicoFormData, boolean>>>({});
+
+  // pré-seleciona a prioridade padrão da empresa (Configurações > Manutenção)
+  // — só se a pessoa ainda não mexeu nesse campo, pra não sobrescrever uma
+  // escolha dela caso a configuração demore a chegar
+  useEffect(() => {
+    getConfiguracoes()
+      .then((config) => {
+        const padrao = config["os.prioridade_padrao"];
+        if (padrao && !touched.prioridade) {
+          setForm((f) => ({ ...f, prioridade: padrao as OrdemServicoFormData["prioridade"] }));
+        }
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function touch(field: keyof OrdemServicoFormData) {
     setTouched((p) => ({ ...p, [field]: true }));

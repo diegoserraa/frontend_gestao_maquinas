@@ -104,9 +104,11 @@ export async function atribuirExternoOS(osId: number): Promise<OrdemServico> {
 /* =========================
    INICIAR ATENDIMENTO
 ========================= */
-export async function iniciarAtendimentoOS(osId: number): Promise<OrdemServico> {
+export async function iniciarAtendimentoOS(osId: number, maquinaConfirmadaId?: number): Promise<OrdemServico> {
   try {
-    return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/iniciar`);
+    return await apiPatch<OrdemServico>(`/ordens-servico/${osId}/iniciar`, {
+      maquina_confirmada_id: maquinaConfirmadaId,
+    });
   } catch (e) {
     throw new Error(e instanceof Error ? e.message : "Erro ao iniciar atendimento");
   }
