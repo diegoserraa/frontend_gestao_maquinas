@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Building2, Check, Copy, KeyRound, Loader2, ShieldAlert } from "lucide-react";
+import { Building2, Check, Copy, FileText, KeyRound, Loader2, ShieldAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { baixarArquivo } from "@/lib/baixarArquivo";
 import { notify } from "@/lib/notify";
 
 import { FORM_VAZIO, paraNovaEmpresa, problemaNoFormulario, type FormEmpresa } from "./empresaForm";
+import { dadosContratoDoFormulario, gerarContratoEmpresaPdf } from "./contratoEmpresaPdf";
 import { textoDoAcesso } from "./empresasLogica";
 import { criarEmpresa } from "./empresasService";
 import type { EmpresaCriada } from "./empresasTypes";
@@ -22,6 +24,8 @@ type Props = {
   onClose: () => void;
   /** depois de criar (a lista recarrega) */
   aoCriar: () => void;
+  /** pré-preenche o formulário ao abrir — ex.: vindo do simulador da página de Planos */
+  valoresIniciais?: Partial<FormEmpresa>;
 };
 
 async function copiar(texto: string): Promise<boolean> {
@@ -35,20 +39,26 @@ async function copiar(texto: string): Promise<boolean> {
 }
 
 /** Cadastro de empresa + primeiro gestor. A senha temporária aparece UMA vez, na tela de sucesso. */
-export function NovaEmpresaModal({ open, onClose, aoCriar }: Props) {
+export function NovaEmpresaModal({ open, onClose, aoCriar, valoresIniciais }: Props) {
   const [form, setForm] = useState<FormEmpresa>(FORM_VAZIO);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [criada, setCriada] = useState<EmpresaCriada | null>(null);
   const [copiado, setCopiado] = useState<"senha" | "tudo" | null>(null);
+  const [gerandoPreview, setGerandoPreview] = useState(false);
 
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      setForm({ ...FORM_VAZIO, ...valoresIniciais });
+      return;
+    }
     setForm(FORM_VAZIO);
     setErro(null);
     setCriada(null);
     setCopiado(null);
     setEnviando(false);
+    // valoresIniciais só importa no instante em que abre — não precisa reagir à sua identidade mudando
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   async function enviar(e: React.FormEvent) {
@@ -69,6 +79,18 @@ export function NovaEmpresaModal({ open, onClose, aoCriar }: Props) {
       setErro(e instanceof Error ? e.message : "Não foi possível cadastrar a empresa.");
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function gerarPreviaDoContrato() {
+    try {
+      setGerandoPreview(true);
+      const pdf = await gerarContratoEmpresaPdf(dadosContratoDoFormulario(form));
+      baixarArquivo(pdf, `Contrato-${form.nome || "nova-empresa"} (previa).pdf`);
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Não foi possível gerar a prévia do contrato.");
+    } finally {
+      setGerandoPreview(false);
     }
   }
 
@@ -129,6 +151,7 @@ export function NovaEmpresaModal({ open, onClose, aoCriar }: Props) {
                 desabilitado={enviando}
                 comGestor
                 prefixo="nova"
+                simuladorAbertoPorPadrao={!!valoresIniciais}
               />
 
               {erro && (
@@ -139,7 +162,17 @@ export function NovaEmpresaModal({ open, onClose, aoCriar }: Props) {
               )}
             </div>
 
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-white px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={gerarPreviaDoContrato}
+                disabled={enviando || gerandoPreview || !form.nome.trim()}
+                className="h-10 w-full sm:mr-auto sm:h-9 sm:w-auto"
+              >
+                {gerandoPreview ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                Prévia do contrato (PDF)
+              </Button>
               <Button type="button" variant="outline" onClick={onClose} disabled={enviando} className="h-10 w-full sm:h-9 sm:w-auto">
                 Cancelar
               </Button>

@@ -101,7 +101,7 @@ export type ContagemPorPlano = Record<Plano | "SEM_PLANO", number>;
 
 /** Quantas empresas ATIVAS há em cada plano (base da cobrança). */
 export function contagemPorPlano(empresas: EmpresaResumo[]): ContagemPorPlano {
-  const total: ContagemPorPlano = { BASICO: 0, PROFISSIONAL: 0, EMPRESARIAL: 0, SEM_PLANO: 0 };
+  const total: ContagemPorPlano = { STARTER: 0, EQUIPE: 0, PROFISSIONAL: 0, CORPORATIVO: 0, SEM_PLANO: 0 };
 
   for (const e of empresas) {
     if (!e.ativo) continue;

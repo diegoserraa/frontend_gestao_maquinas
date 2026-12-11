@@ -100,12 +100,12 @@ describe("novasNosUltimosDias", () => {
 describe("contagemPorPlano", () => {
   it("conta só as ativas, separando as sem plano", () => {
     const c = contagemPorPlano([
-      empresa({ plano: "BASICO" }),
-      empresa({ plano: "BASICO" }),
+      empresa({ plano: "STARTER" }),
+      empresa({ plano: "STARTER" }),
       empresa({ plano: "PROFISSIONAL" }),
-      empresa({ plano: "EMPRESARIAL", ativo: false }),
+      empresa({ plano: "CORPORATIVO", ativo: false }),
       empresa({ plano: null }),
     ]);
-    expect(c).toEqual({ BASICO: 2, PROFISSIONAL: 1, EMPRESARIAL: 0, SEM_PLANO: 1 });
+    expect(c).toEqual({ STARTER: 2, EQUIPE: 0, PROFISSIONAL: 1, CORPORATIVO: 0, SEM_PLANO: 1 });
   });
 });

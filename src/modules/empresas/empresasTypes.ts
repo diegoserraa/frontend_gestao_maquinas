@@ -3,7 +3,11 @@
  * Só identificação e cobrança — o painel não mostra nada da operação do cliente (máquinas, O.S., usuários...).
  */
 
-export type Plano = "BASICO" | "PROFISSIONAL" | "EMPRESARIAL";
+/** Faixa por licença (quem executa manutenção — gestor e quem só abre solicitação não contam). */
+export type Plano = "STARTER" | "EQUIPE" | "PROFISSIONAL" | "CORPORATIVO";
+
+/** Módulos vendáveis à parte — todos opcionais, inclusive Manutenção ("os"). */
+export type ModuloOpcional = "os" | "monitoramento" | "inspecao" | "epi";
 
 export type EmpresaResumo = {
   id: string;
@@ -13,6 +17,8 @@ export type EmpresaResumo = {
   cnpj: string | null;
   sem_cnpj: boolean;
   plano: Plano | null;
+  /** NUMERIC do banco: pode vir como string — formatar com formatCurrencyBRL */
+  valor_mensal: number | string | null;
   ativo: boolean;
   criado_em: string;
   /** AAAA-MM-DD */
@@ -26,7 +32,7 @@ export type EmpresaResumo = {
   ultimo_acesso: string | null;
 };
 
-export type EmpresaCompleta = EmpresaResumo & { observacoes: string | null };
+export type EmpresaCompleta = EmpresaResumo & { observacoes: string | null; modulos: ModuloOpcional[] };
 
 export type ListaEmpresas = {
   empresas: EmpresaResumo[];
@@ -60,6 +66,8 @@ export type DadosCadastrais = {
   plano?: Plano;
   inicio_contrato?: string;
   observacoes?: string;
+  modulos?: ModuloOpcional[];
+  valor_mensal?: number;
 };
 
 export type NovaEmpresa = DadosCadastrais & {

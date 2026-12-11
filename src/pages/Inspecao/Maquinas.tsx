@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, ClipboardCheck, Loader2, Building2, AlertTriangle } from "lucide-react";
+import { Search, ClipboardCheck, Loader2, Building2, AlertTriangle, Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { getMachines, toggleInspecao } from "@/modules/machine/machineService";
 import type { Machine } from "@/modules/machine/machineTypes";
+import { VinculoExternoModal } from "@/modules/machine/VinculoExternoModal";
 import { getModelos } from "@/modules/inspecao/inspecaoService";
 import type { InspecaoModelo } from "@/modules/inspecao/inspecaoTypes";
 import { getMaintenanceStatus } from "@/lib/helperMachine";
@@ -53,6 +54,17 @@ function LinhaMaquina({
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate text-sm font-medium text-slate-800">
             {m.nome}
+            {m.vinculo_externo && (
+              <span
+                title={
+                  [m.sistema_origem, m.referencia_externa].filter(Boolean).join(" · ") ||
+                  "Máquina do cliente — gerenciada no sistema dele"
+                }
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600"
+              >
+                <Building2 size={10} /> Cliente
+              </span>
+            )}
             {semModelo && (
               <span
                 title="O modelo que essa máquina usava foi excluído — escolha outro"
@@ -120,7 +132,10 @@ function LinhaMaquina({
 }
 
 /** Ativa/desativa o módulo "Inspeção" por máquina + escolhe qual modelo de
- * checklist ela usa e a periodicidade opcional (lembrete automático). */
+ * checklist ela usa e a periodicidade opcional (lembrete automático). Sem
+ * nenhuma máquina cadastrada (empresa que só contratou Inspeção, sem
+ * Manutenção), oferece "Vincular máquina do cliente" — mesmo cadastro
+ * enxuto que já existe pro Monitoramento (ver VinculoExternoModal). */
 export default function InspecaoMaquinas() {
   const { pode } = usePermissoes();
   const podeEditar = pode("inspecao.configurar_modelos");
@@ -130,6 +145,7 @@ export default function InspecaoMaquinas() {
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
   const [alterando, setAlterando] = useState<number | null>(null);
+  const [vinculoAberto, setVinculoAberto] = useState(false);
 
   async function carregar() {
     setCarregando(true);
@@ -190,11 +206,26 @@ export default function InspecaoMaquinas() {
             a periodicidade pra receber um aviso automático quando vencer.
           </p>
         </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-blue-700">
-          <ClipboardCheck size={15} />
-          <span className="text-base font-bold tabular-nums">{totalAtivas}</span>
-          <span className="text-xs text-blue-600/70">/ {maquinas.length} com inspeção</span>
-        </span>
+        <div className="flex items-center gap-2">
+          {/* só faz sentido quando a empresa ainda não tem NENHUMA máquina
+              cadastrada (cliente 100% externo, só Inspeção contratada) —
+              tendo cadastro, é só usar "Nova máquina" em Máquinas e ativar a
+              Inspeção dela aqui embaixo, sem duplicar o fluxo */}
+          {podeEditar && !carregando && maquinas.length === 0 && modelos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setVinculoAberto(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+            >
+              <Plus size={14} /> Vincular máquina do cliente
+            </button>
+          )}
+          <span className="inline-flex w-fit items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-blue-700">
+            <ClipboardCheck size={15} />
+            <span className="text-base font-bold tabular-nums">{totalAtivas}</span>
+            <span className="text-xs text-blue-600/70">/ {maquinas.length} com inspeção</span>
+          </span>
+        </div>
       </div>
 
       <div className="relative w-full sm:max-w-sm">
@@ -219,6 +250,25 @@ export default function InspecaoMaquinas() {
           <Loader2 size={16} className="animate-spin" />
           <span className="text-sm">Carregando...</span>
         </div>
+      ) : maquinas.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
+          <Building2 size={26} />
+          <div className="text-center">
+            <p className="text-sm text-slate-500">Nenhuma máquina cadastrada ainda.</p>
+            <p className="text-xs text-slate-400">
+              Se o cliente gerencia o parque dele em outro sistema, vincule a máquina direto aqui.
+            </p>
+          </div>
+          {podeEditar && modelos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setVinculoAberto(true)}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm"
+            >
+              <Plus size={14} /> Vincular máquina do cliente
+            </button>
+          )}
+        </div>
       ) : filtradas.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white py-16 text-slate-400">
           <Building2 size={26} />
@@ -238,6 +288,14 @@ export default function InspecaoMaquinas() {
           ))}
         </div>
       )}
+
+      <VinculoExternoModal
+        open={vinculoAberto}
+        onClose={() => setVinculoAberto(false)}
+        modulo="inspecao"
+        modelos={modelos}
+        onCriado={(maquina) => setMaquinas((prev) => [maquina, ...prev])}
+      />
     </div>
   );
 }

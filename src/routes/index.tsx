@@ -31,6 +31,7 @@ const MonitoringLayout = lazy(() => import("@/pages/Monitoring/MonitoringLayout"
 const MonitoringRelatorios = lazy(() => import("@/pages/Monitoring/Relatorios"));
 const MonitoringAdicionarMaquinas = lazy(() => import("@/pages/Monitoring/AdicionarMaquinas"));
 const Empresas = lazy(() => import("@/pages/Empresas"));
+const Planos = lazy(() => import("@/pages/Planos"));
 const ContatosSite = lazy(() => import("@/pages/ContatosSite"));
 const Vitrine = lazy(() => import("@/pages/Vitrine"));
 const InspecaoLayout = lazy(() => import("@/pages/Inspecao/InspecaoLayout"));
@@ -298,6 +299,15 @@ export const router = createBrowserRouter([
         element: (
           <RotaSoAdmin>
             {comCarregamento(<Empresas />)}
+          </RotaSoAdmin>
+        ),
+      },
+
+      {
+        path: "admin/planos",
+        element: (
+          <RotaSoAdmin>
+            {comCarregamento(<Planos />)}
           </RotaSoAdmin>
         ),
       },

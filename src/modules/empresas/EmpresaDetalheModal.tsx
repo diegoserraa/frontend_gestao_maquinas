@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pencil, Power, RotateCcw, ShieldAlert } from "lucide-react";
+import { FileText, Loader2, Pencil, Power, RotateCcw, ShieldAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,10 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { notify } from "@/lib/notify";
+import { baixarArquivo } from "@/lib/baixarArquivo";
 import { iniciais } from "@/modules/permissoes/permissoesBusca";
+import { formatCurrencyBRL } from "@/modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
 
 import { mascaraCnpj, mascaraTelefone } from "./cnpj";
-import { deEmpresa, paraDados, problemaNoFormulario, rotuloDoPlano, type FormEmpresa } from "./empresaForm";
+import { deEmpresa, MODULOS_OPCIONAIS, paraDados, problemaNoFormulario, rotuloDoPlano, type FormEmpresa } from "./empresaForm";
+import { gerarContratoEmpresaPdf } from "./contratoEmpresaPdf";
 import { SituacaoBadge } from "./empresasColunas";
 import { rotuloUltimoAcesso } from "./empresasLogica";
 import { definirSituacaoEmpresa, detalharEmpresa, editarEmpresa } from "./empresasService";
@@ -68,6 +71,20 @@ export function EmpresaDetalheModal({ empresaId, comConfirmacao = false, onClose
   const [confirmando, setConfirmando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [gerandoContrato, setGerandoContrato] = useState(false);
+
+  async function baixarContrato() {
+    if (!empresa) return;
+    try {
+      setGerandoContrato(true);
+      const pdf = await gerarContratoEmpresaPdf(empresa);
+      baixarArquivo(pdf, `Contrato-${empresa.nome}.pdf`);
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Não foi possível gerar o contrato.");
+    } finally {
+      setGerandoContrato(false);
+    }
+  }
 
   const carregar = useCallback(async (id: string) => {
     try {
@@ -211,7 +228,17 @@ export function EmpresaDetalheModal({ empresaId, comConfirmacao = false, onClose
 
             {dados && empresa && (
               <div className="space-y-4">
-                <div className="flex justify-end">
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={baixarContrato}
+                    disabled={gerandoContrato}
+                    className="h-9 w-full sm:w-auto"
+                  >
+                    {gerandoContrato ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                    Gerar contrato (PDF)
+                  </Button>
                   <Button type="button" variant="outline" onClick={() => setEditando(deEmpresa(empresa))} className="h-9 w-full sm:w-auto">
                     <Pencil size={14} /> Editar dados
                   </Button>
@@ -243,8 +270,21 @@ export function EmpresaDetalheModal({ empresaId, comConfirmacao = false, onClose
                   <Dado rotulo="Plano">
                     {empresa.plano ? rotuloDoPlano(empresa.plano) : <span className="font-medium text-amber-600">Sem plano definido</span>}
                   </Dado>
+                  <Dado rotulo="Valor mensal">{empresa.valor_mensal != null ? formatCurrencyBRL(empresa.valor_mensal) : <Vazio />}</Dado>
                   <Dado rotulo="Início do contrato">{empresa.inicio_contrato ? dataDoContrato(empresa.inicio_contrato) : <Vazio />}</Dado>
                   <Dado rotulo="Último acesso à empresa">{rotuloUltimoAcesso(empresa.ultimo_acesso)}</Dado>
+                  <div className="sm:col-span-2">
+                    <Dado rotulo="Módulos contratados">
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {MODULOS_OPCIONAIS.filter((m) => dados.empresa.modulos.includes(m.valor)).map((m) => (
+                          <span key={m.valor} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                            {m.rotulo}
+                          </span>
+                        ))}
+                        {dados.empresa.modulos.length === 0 && <span className="text-xs text-slate-400">Nenhum módulo contratado</span>}
+                      </div>
+                    </Dado>
+                  </div>
                   {empresa.observacoes && (
                     <div className="sm:col-span-2">
                       <Dado rotulo="Observações internas">

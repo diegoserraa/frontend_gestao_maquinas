@@ -1,5 +1,6 @@
 import {
   Activity,
+  BadgeDollarSign,
   Building2,
   ClipboardCheck,
   Cpu,
@@ -38,6 +39,7 @@ export const ITENS_MENU: ItemMenu[] = [
   { label: "Relatórios", path: "/reports", icon: FileBarChart, qualquer: ["relatorios.ver"] },
   { label: "Configurações", path: "/configuracoes", icon: Settings, qualquer: ["configuracoes.ver"] },
   { label: "Empresas", path: "/admin/empresas", icon: Factory, soAdmin: true },
+  { label: "Planos", path: "/admin/planos", icon: BadgeDollarSign, soAdmin: true },
   { label: "Contatos do site", path: "/admin/contatos-site", icon: Mail, soAdmin: true },
 ];
 

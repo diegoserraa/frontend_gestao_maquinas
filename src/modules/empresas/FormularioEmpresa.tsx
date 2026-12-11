@@ -1,7 +1,20 @@
+import { useState } from "react";
+import { Calculator, Gauge, ClipboardList, HardHat, Wrench } from "lucide-react";
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { mascaraCnpj, mascaraTelefone } from "./cnpj";
-import { PLANOS, UFS, type FormEmpresa } from "./empresaForm";
+import { MODULOS_OPCIONAIS, PLANOS, UFS, type FormEmpresa } from "./empresaForm";
+import type { ModuloOpcional } from "./empresasTypes";
+import { calcularImplantacao, FAIXAS_PLANO, simularValorMensal } from "./precificacao";
+import type { Plano } from "./empresasTypes";
+
+const ICONE_MODULO: Record<ModuloOpcional, typeof Gauge> = {
+  os: Wrench,
+  monitoramento: Gauge,
+  inspecao: ClipboardList,
+  epi: HardHat,
+};
 
 type Props = {
   valores: FormEmpresa;
@@ -11,6 +24,8 @@ type Props = {
   comGestor?: boolean;
   /** prefixo dos ids (evita ids repetidos na página) */
   prefixo?: string;
+  /** abre o simulador de valor já expandido — útil quando vem pré-preenchido (ex.: "Contratar" da página de Planos) */
+  simuladorAbertoPorPadrao?: boolean;
 };
 
 /** O Select (Radix) não aceita valor vazio: este marca "nenhum" e vira "" ao sair do formulário. */
@@ -47,8 +62,158 @@ function Secao({ titulo, subtitulo, children }: { titulo: string; subtitulo?: st
 
 const Larga = ({ children }: { children: React.ReactNode }) => <div className="sm:col-span-2">{children}</div>;
 
+const CAMPO_MINI =
+  "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 shadow-sm " +
+  "focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500";
+
+/** Sugestão de valor mensal a partir do mesmo modelo de precificação da calculadora de vendas — só um palpite, sempre editável. */
+function SimuladorValor({
+  plano,
+  modulos,
+  onUsar,
+  idPrefixo,
+  abertoPorPadrao = false,
+}: {
+  plano: "" | Plano;
+  modulos: ModuloOpcional[];
+  onUsar: (valor: number) => void;
+  idPrefixo: string;
+  abertoPorPadrao?: boolean;
+}) {
+  const [aberto, setAberto] = useState(abertoPorPadrao);
+  const [maquinasMonitoradas, setMaquinasMonitoradas] = useState(5);
+  const [maquinasInspecionadas, setMaquinasInspecionadas] = useState(5);
+  const [colaboradores, setColaboradores] = useState(30);
+  const [fechandoNestaVisita, setFechandoNestaVisita] = useState(false);
+
+  if (!aberto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        className="flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
+      >
+        <Calculator size={13} /> Simular valor
+      </button>
+    );
+  }
+
+  const resultado = simularValorMensal({ plano, modulos, maquinasMonitoradas, maquinasInspecionadas, colaboradores });
+  const implantacao = calcularImplantacao(resultado.precoPlano, fechandoNestaVisita);
+
+  return (
+    <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-700">
+          <Calculator size={13} /> Simulador de valor
+        </p>
+        <button type="button" onClick={() => setAberto(false)} className="text-xs text-slate-400 hover:text-slate-600">
+          Fechar
+        </button>
+      </div>
+      {!plano && <p className="mt-1 text-[11px] text-amber-600">Nenhum plano escolhido ainda — simulando como Starter.</p>}
+
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {modulos.includes("monitoramento") && (
+          <div>
+            <label htmlFor={`${idPrefixo}-sim-maquinas`} className="text-[11px] text-slate-500">Máq. monitoradas</label>
+            <input
+              id={`${idPrefixo}-sim-maquinas`}
+              type="number"
+              min={1}
+              value={maquinasMonitoradas}
+              onChange={(e) => setMaquinasMonitoradas(Math.max(1, Number(e.target.value) || 1))}
+              className={CAMPO_MINI}
+            />
+          </div>
+        )}
+        {modulos.includes("inspecao") && (
+          <div>
+            <label htmlFor={`${idPrefixo}-sim-inspecao`} className="text-[11px] text-slate-500">Máq. inspecionadas</label>
+            <input
+              id={`${idPrefixo}-sim-inspecao`}
+              type="number"
+              min={1}
+              value={maquinasInspecionadas}
+              onChange={(e) => setMaquinasInspecionadas(Math.max(1, Number(e.target.value) || 1))}
+              className={CAMPO_MINI}
+            />
+          </div>
+        )}
+        {modulos.includes("epi") && (
+          <div>
+            <label htmlFor={`${idPrefixo}-sim-colaboradores`} className="text-[11px] text-slate-500">Colaboradores</label>
+            <input
+              id={`${idPrefixo}-sim-colaboradores`}
+              type="number"
+              min={1}
+              value={colaboradores}
+              onChange={(e) => setColaboradores(Math.max(1, Number(e.target.value) || 1))}
+              className={CAMPO_MINI}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2.5 space-y-1 border-t border-blue-100 pt-2">
+        {resultado.linhas.map((l) => (
+          <div key={l.label} className="flex justify-between text-[11px] text-slate-600">
+            <span>{l.label}</span>
+            <span>R$ {l.valor.toFixed(2)}</span>
+          </div>
+        ))}
+        {resultado.desconto && (
+          <div className="flex justify-between text-[11px] font-medium text-emerald-600">
+            <span>{resultado.desconto.label}</span>
+            <span>- R$ {Math.abs(resultado.desconto.valor).toFixed(2)}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between">
+        <span className="text-sm font-bold text-slate-800">R$ {resultado.total.toFixed(2)}/mês</span>
+        <button
+          type="button"
+          onClick={() => onUsar(resultado.total)}
+          className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+        >
+          Usar este valor
+        </button>
+      </div>
+
+      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
+        <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-amber-800">
+          <input
+            type="checkbox"
+            checked={fechandoNestaVisita}
+            onChange={(e) => setFechandoNestaVisita(e.target.checked)}
+            className="size-3.5 rounded border-amber-300 accent-amber-600"
+          />
+          Fechando nesta visita (50% off na implantação)
+        </label>
+        <div className="mt-1 flex justify-between text-[11px] text-slate-600">
+          <span>Implantação (taxa única — 1 mensalidade do plano)</span>
+          <span className="font-semibold text-slate-800">R$ {implantacao.toFixed(2)}</span>
+        </div>
+      </div>
+
+      <p className="mt-2 text-[10px] italic text-slate-400">
+        Modelo de referência pra simulação comercial — ajuste livremente o campo de valor mensal depois. Monitoramento e
+        Inspeção são sempre "sob consulta" pro cliente — o valor aqui é só norte interno.
+      </p>
+    </div>
+  );
+}
+
 /** Campos de identificação e cobrança de uma empresa (cadastro e edição). Só dados do cliente, nada de operação. */
-export function FormularioEmpresa({ valores, onChange, desabilitado = false, comGestor = false, prefixo = "emp" }: Props) {
+export function FormularioEmpresa({
+  valores,
+  onChange,
+  desabilitado = false,
+  comGestor = false,
+  prefixo = "emp",
+  simuladorAbertoPorPadrao = false,
+}: Props) {
   const id = (nome: string) => `${prefixo}-${nome}`;
 
   return (
@@ -167,11 +332,15 @@ export function FormularioEmpresa({ valores, onChange, desabilitado = false, com
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NENHUM}>Sem plano definido</SelectItem>
-              {PLANOS.map((p) => (
-                <SelectItem key={p.valor} value={p.valor}>
-                  {p.rotulo}
-                </SelectItem>
-              ))}
+              {PLANOS.map((p) => {
+                const faixa = FAIXAS_PLANO.find((f) => f.plano === p.valor)!;
+                return (
+                  <SelectItem key={p.valor} value={p.valor}>
+                    {p.rotulo} — {faixa.licencasMin} a {faixa.licencasMax} licenças — R$ {faixa.preco}/mês
+                    {faixa.destaque ? " (mais indicado)" : ""}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </Campo>
@@ -186,6 +355,31 @@ export function FormularioEmpresa({ valores, onChange, desabilitado = false, com
             className={CAMPO}
           />
         </Campo>
+
+        <Campo id={id("valor-mensal")} rotulo="Valor mensal (R$)">
+          <input
+            id={id("valor-mensal")}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="0.01"
+            value={valores.valor_mensal}
+            onChange={(e) => onChange({ valor_mensal: e.target.value })}
+            placeholder="0,00"
+            disabled={desabilitado}
+            className={CAMPO}
+          />
+        </Campo>
+
+        <Larga>
+          <SimuladorValor
+            plano={valores.plano as "" | Plano}
+            modulos={valores.modulos}
+            onUsar={(valor) => onChange({ valor_mensal: valor.toFixed(2) })}
+            idPrefixo={prefixo}
+            abertoPorPadrao={simuladorAbertoPorPadrao}
+          />
+        </Larga>
 
         <Larga>
           <Campo
@@ -204,6 +398,40 @@ export function FormularioEmpresa({ valores, onChange, desabilitado = false, com
               className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 shadow-sm placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
             />
           </Campo>
+        </Larga>
+      </Secao>
+
+      <Secao titulo="Módulos contratados" subtitulo="O que essa empresa tem acesso no sistema">
+        <Larga>
+          <div className="flex flex-col gap-2">
+            {MODULOS_OPCIONAIS.map((m) => {
+              const Icone = ICONE_MODULO[m.valor];
+              const marcado = valores.modulos.includes(m.valor);
+              return (
+                <label
+                  key={m.valor}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm hover:border-slate-300"
+                >
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    disabled={desabilitado}
+                    onChange={(e) =>
+                      onChange({
+                        modulos: e.target.checked ? [...valores.modulos, m.valor] : valores.modulos.filter((v) => v !== m.valor),
+                      })
+                    }
+                    className="size-4 rounded border-slate-300 accent-blue-600"
+                  />
+                  <Icone size={15} className="shrink-0 text-slate-500" />
+                  <span className="flex-1">
+                    {m.rotulo}
+                    <span className="ml-1.5 text-xs text-slate-400">— {m.descricao}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </Larga>
       </Secao>
 

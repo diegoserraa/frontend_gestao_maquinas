@@ -70,7 +70,8 @@ describe("deEmpresa", () => {
     razao_social: "Silva LTDA",
     cnpj: "11222333000181",
     sem_cnpj: false,
-    plano: "EMPRESARIAL",
+    plano: "CORPORATIVO",
+    valor_mensal: 500,
     ativo: true,
     criado_em: "2026-01-01T00:00:00Z",
     inicio_contrato: "2026-03-01",
@@ -82,13 +83,14 @@ describe("deEmpresa", () => {
     motivo_inativacao: null,
     ultimo_acesso: null,
     observacoes: "Piloto",
+    modulos: [],
   };
 
   it("preenche a edição com máscara", () => {
     const f = deEmpresa(cadastrada);
     expect(f.cnpj).toBe("11.222.333/0001-81");
     expect(f.telefone).toBe("(11) 91234-5678");
-    expect(f.plano).toBe("EMPRESARIAL");
+    expect(f.plano).toBe("CORPORATIVO");
     expect(f.inicio_contrato).toBe("2026-03-01");
     expect(f.observacoes).toBe("Piloto");
   });
@@ -100,15 +102,15 @@ describe("deEmpresa", () => {
   });
 
   it("ida e volta não perde nada", () => {
-    expect(paraDados(deEmpresa(cadastrada))).toMatchObject({ cnpj: "11222333000181", telefone: "11912345678", plano: "EMPRESARIAL", cidade: "Campinas" });
+    expect(paraDados(deEmpresa(cadastrada))).toMatchObject({ cnpj: "11222333000181", telefone: "11912345678", plano: "CORPORATIVO", cidade: "Campinas" });
   });
 });
 
 describe("rotuloDoPlano", () => {
   it("nomes em português; vazio vira 'Sem plano'", () => {
-    expect(rotuloDoPlano("BASICO")).toBe("Básico");
+    expect(rotuloDoPlano("STARTER")).toBe("Starter");
     expect(rotuloDoPlano("PROFISSIONAL")).toBe("Profissional");
-    expect(rotuloDoPlano("EMPRESARIAL")).toBe("Empresarial");
+    expect(rotuloDoPlano("CORPORATIVO")).toBe("Corporativo");
     expect(rotuloDoPlano(null)).toBe("Sem plano");
   });
 });

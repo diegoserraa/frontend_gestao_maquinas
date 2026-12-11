@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { notify } from "@/lib/notify";
+import type { InspecaoModelo } from "@/modules/inspecao/inspecaoTypes";
 
 import { criarVinculoExterno, getSectors } from "./machineService";
 import type { Machine, Setor } from "./machineTypes";
@@ -27,23 +28,31 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onCriado: (maquina: Machine) => void;
+  /** Qual módulo essa máquina nasce servindo (default "monitoramento"). */
+  modulo?: "monitoramento" | "inspecao";
+  /** Só usado (e obrigatório na prática) quando modulo === "inspecao". */
+  modelos?: InspecaoModelo[];
 };
 
 /**
  * "Vincular máquina do cliente" — cadastro enxuto pro cenário "a empresa já
  * gerencia o próprio parque em outro sistema (ERP/CMMS/planilha) e só quer
- * o sensor plugado aqui". Sem modelo/fabricante/plano de manutenção: só o
- * suficiente pra existir uma máquina e colar telemetria nela. A referência
- * é só uma anotação livre — nada sincroniza com o sistema do cliente ainda.
+ * o módulo contratado (Monitoramento ou Inspeção) plugado aqui". Sem
+ * modelo/fabricante/plano de manutenção: só o suficiente pra existir uma
+ * máquina. A referência é só uma anotação livre — nada sincroniza com o
+ * sistema do cliente ainda.
  */
-export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
+export function VinculoExternoModal({ open, onClose, onCriado, modulo = "monitoramento", modelos = [] }: Props) {
   const [setores, setSetores] = useState<Setor[]>([]);
   const [nome, setNome] = useState("");
   const [setorId, setSetorId] = useState("");
   const [referenciaExterna, setReferenciaExterna] = useState("");
   const [sistemaOrigem, setSistemaOrigem] = useState("");
   const [observacao, setObservacao] = useState("");
+  const [modeloId, setModeloId] = useState("");
   const [salvando, setSalvando] = useState(false);
+
+  const paraInspecao = modulo === "inspecao";
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +61,7 @@ export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
     setReferenciaExterna("");
     setSistemaOrigem("");
     setObservacao("");
+    setModeloId("");
     getSectors()
       .then(setSetores)
       .catch(() => notify.error("Erro ao carregar setores"));
@@ -60,6 +70,7 @@ export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
   async function salvar() {
     if (!nome.trim()) return notify.error("Dê um nome pra essa máquina");
     if (!setorId) return notify.error("Escolha o setor");
+    if (paraInspecao && !modeloId) return notify.error("Escolha um modelo de checklist");
 
     setSalvando(true);
     try {
@@ -69,8 +80,10 @@ export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
         referencia_externa: referenciaExterna.trim() || undefined,
         sistema_origem: sistemaOrigem.trim() || undefined,
         observacao: observacao.trim() || undefined,
+        modulo,
+        inspecao_modelo_id: paraInspecao ? Number(modeloId) : undefined,
       });
-      notify.success(`"${maquina.nome}" vinculada — já está ativa no Monitoramento`);
+      notify.success(`"${maquina.nome}" vinculada — já está ativa ${paraInspecao ? "na Inspeção" : "no Monitoramento"}`);
       onCriado(maquina);
       onClose();
     } catch (e) {
@@ -91,7 +104,7 @@ export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
             <div className="min-w-0">
               <DialogTitle className="text-left text-lg font-semibold">Vincular máquina do cliente</DialogTitle>
               <DialogDescription className="text-left text-xs text-slate-500 sm:text-sm">
-                Cadastro enxuto, só pra monitorar
+                Cadastro enxuto, só pra {paraInspecao ? "inspecionar" : "monitorar"}
               </DialogDescription>
             </div>
           </div>
@@ -118,6 +131,24 @@ export function VinculoExternoModal({ open, onClose, onCriado }: Props) {
               </SelectContent>
             </Select>
           </div>
+
+          {paraInspecao && (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-600">Modelo de checklist *</label>
+              <Select value={modeloId} onValueChange={setModeloId}>
+                <SelectTrigger className="h-10 w-full">
+                  <SelectValue placeholder="Escolha o modelo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {modelos.map((mo) => (
+                    <SelectItem key={mo.id} value={String(mo.id)}>
+                      {mo.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
