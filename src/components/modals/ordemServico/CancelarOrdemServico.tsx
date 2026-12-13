@@ -59,7 +59,7 @@ export function CancelarOrdemServicoModal({
       setMotivo("");
       onClose();
     } catch (err) {
-      console.error("[CancelarOS] erro:", err);
+      setError(err instanceof Error ? err.message : "Erro ao cancelar a O.S.");
     } finally {
       setLoading(false);
     }

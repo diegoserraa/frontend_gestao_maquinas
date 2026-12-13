@@ -1,13 +1,16 @@
 import {
   ClipboardList,
+  ClipboardCheck,
   Activity,
   Wrench,
   Timer,
   Plus,
   Info,
+  PauseCircle,
 } from "lucide-react";
 
 import { OrdemServicoActions } from "../ordemServico/ordemServicoAction";
+import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import type { UserRole } from "@/modules/login/loginType";
 import { useEffect, useState } from "react";
 import { getIndicadoresPorMaquina } from "@/modules/machineDetails/machineDetailsService";
@@ -18,23 +21,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-type StatusOS =
-  | "aberta"
-  | "atribuida"
-  | "andamento"
-  | "finalizada"
-  | null;
-
 type Papel = UserRole;
 
 interface MachineDetailsActionsProps {
-  osStatus: StatusOS;
   machineId: number;
   papel?: Papel;
+  inspecaoAtivo?: boolean;
 
   onCreateOS?: (machineId: number) => void;
   onViewOS?: () => void;
   onHistory?: () => void;
+  onNovaInspecao?: () => void;
 }
 
 interface IndicadoresPorMaquina {
@@ -42,6 +39,8 @@ interface IndicadoresPorMaquina {
   mttrSegundos: number | null;
   mtbfSegundos: number | null;
   tempoAtendimentoSegundos: number | null;
+  tempoPausadoSegundos?: number;
+  osPausadas?: number;
 }
 
 /* =========================
@@ -75,6 +74,13 @@ const toneStyles = {
     icon: "bg-slate-100 text-slate-600",
     text: "text-slate-700",
     value: "text-slate-800",
+  },
+
+  orange: {
+    card: "bg-orange-50 border-orange-100",
+    icon: "bg-orange-100 text-orange-600",
+    text: "text-orange-700",
+    value: "text-orange-700",
   },
 
   rose: {
@@ -125,6 +131,7 @@ function KpiCard({
   tooltip,
   icon: Icon,
   tone = "slate",
+  className = "",
 }: {
   title: string;
   value: string;
@@ -132,6 +139,7 @@ function KpiCard({
   tooltip?: string;
   icon: React.ElementType;
   tone?: Tone;
+  className?: string;
 }) {
   const s = toneStyles[tone];
 
@@ -151,6 +159,7 @@ function KpiCard({
             transition-all
             hover:shadow-sm
             cursor-help
+            ${className}
           `}
         >
           <div
@@ -215,11 +224,12 @@ function KpiCard({
 ========================= */
 
 export function MachineDetailsActions({
-  osStatus,
   machineId,
   papel,
+  inspecaoAtivo,
   onCreateOS,
   onViewOS,
+  onNovaInspecao,
 }: MachineDetailsActionsProps) {
   const [indicadores, setIndicadores] =
     useState<IndicadoresPorMaquina | null>(null);
@@ -228,13 +238,12 @@ export function MachineDetailsActions({
     useState(true);
 
   /* =========================
-     PERMISSÃO PARA ABRIR OS
+     PERMISSÃO PARA ABRIR OS / INSPEÇÃO
   ========================= */
 
-  const podeAbrirOS =
-    papel === "GESTOR" ||
-    papel === "OPERADOR" ||
-    papel === "TECNICO";
+  const { pode } = usePermissoes();
+  const podeAbrirOS = pode("os.criar");
+  const podeInspecionar = inspecaoAtivo && pode("inspecao.realizar");
 
   /* =========================
      CARREGAR INDICADORES
@@ -267,6 +276,23 @@ export function MachineDetailsActions({
   /* =========================
      VALOR DOS INDICADORES
   ========================= */
+
+  const pausadas = indicadores?.osPausadas ?? 0;
+
+  const avisoPausadas =
+    pausadas > 0 ? (
+      <span
+        className="
+          inline-flex shrink-0 items-center gap-1
+          rounded-full border border-orange-200 bg-orange-50
+          px-2.5 py-1 text-[10px] font-semibold text-orange-700
+        "
+        title="Ordens de serviço desta máquina que estão pausadas agora"
+      >
+        <PauseCircle size={11} aria-hidden="true" />
+        {pausadas === 1 ? "1 O.S. pausada" : `${pausadas} O.S. pausadas`}
+      </span>
+    ) : null;
 
   const valor = (valor?: number | null) => {
     if (loadingIndicadores) {
@@ -333,6 +359,37 @@ export function MachineDetailsActions({
               </button>
             )}
 
+            {podeInspecionar && (
+              <button
+                type="button"
+                onClick={() => onNovaInspecao?.()}
+                className="
+                  h-8
+                  min-w-[115px]
+                  flex
+                  items-center
+                  justify-center
+                  gap-1.5
+                  rounded-lg
+                  px-3
+                  text-[11px]
+                  font-semibold
+                  bg-emerald-600
+                  text-white
+                  hover:bg-emerald-700
+                  transition-all
+                  shadow-sm
+                  hover:shadow
+                  active:scale-[0.98]
+                "
+              >
+                <ClipboardCheck size={13} />
+                Nova inspeção
+              </button>
+            )}
+
+            {avisoPausadas}
+
             <span
               className="
                 shrink-0
@@ -392,6 +449,8 @@ export function MachineDetailsActions({
 
           </div>
 
+          {avisoPausadas && <div className="mt-2">{avisoPausadas}</div>}
+
           {/* BOTÃO MOBILE */}
           {podeAbrirOS && (
             <button
@@ -422,6 +481,36 @@ export function MachineDetailsActions({
             >
               <Plus size={14} />
               Nova Ordem de Serviço
+            </button>
+          )}
+
+          {podeInspecionar && (
+            <button
+              type="button"
+              onClick={() => onNovaInspecao?.()}
+              className="
+                mt-2
+                h-9
+                w-full
+                flex
+                items-center
+                justify-center
+                gap-1.5
+                rounded-lg
+                px-3
+                text-[11px]
+                font-semibold
+                bg-emerald-600
+                text-white
+                hover:bg-emerald-700
+                transition-all
+                shadow-sm
+                hover:shadow
+                active:scale-[0.98]
+              "
+            >
+              <ClipboardCheck size={14} />
+              Nova inspeção
             </button>
           )}
 
@@ -475,7 +564,7 @@ export function MachineDetailsActions({
               sub="tempo de reparo"
               icon={Wrench}
               tone="emerald"
-              tooltip="MTTR (Mean Time To Repair) representa o tempo médio necessário para reparar a máquina e concluir uma manutenção corretiva."
+              tooltip="MTTR (Mean Time To Repair) representa o tempo médio necessário para reparar a máquina e concluir uma manutenção corretiva. O tempo em que a O.S. ficou pausada (aguardando peça etc.) é descontado."
             />
 
             {/* MTBF */}

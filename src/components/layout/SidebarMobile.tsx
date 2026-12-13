@@ -1,15 +1,8 @@
 import { cn } from "@/lib/utils";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Cpu,
-  Users,
-  Building2,
-  Handshake,
-  X,
-  LogOut,
-  FileBarChart
-} from "lucide-react";
+import { X, LogOut } from "lucide-react";
+import { useItensDoMenu } from "./menuItens";
+import { Logo } from "@/components/brand/Logo";
 
 interface Props {
   isOpen: boolean;
@@ -28,38 +21,7 @@ export default function SidebarMobile({
     navigate("/login");
   };
 
-  const items = [
-    {
-      label: "Dashboard",
-      path: "/",
-      icon: LayoutDashboard,
-    },
-    {
-      label: "Máquinas",
-      path: "/machines",
-      icon: Cpu,
-    },
-    {
-      label: "Setores",
-      path: "/sector",
-      icon: Building2,
-    },
-    {
-      label: "Parceiros",
-      path: "/partner",
-      icon: Handshake,
-    },
-    {
-      label: "Usuários",
-      path: "/user",
-      icon: Users,
-    },
-    {
-  label: "Relatórios",
-  path: "/reports",
-  icon: FileBarChart,
-},
-  ];
+  const items = useItensDoMenu();
 
   return (
     <div
@@ -93,15 +55,12 @@ export default function SidebarMobile({
       >
         {/* HEADER */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-blue-100">
-          <div className="text-sm font-semibold text-slate-800">
-            ZDM{" "}
-            <span className="text-blue-600">
-              SaaS
-            </span>
-          </div>
+          <Logo textoClassName="text-base" />
 
           <button
+            type="button"
             onClick={closeSidebar}
+            aria-label="Fechar menu"
             className={cn(
               "w-8 h-8 flex items-center justify-center rounded-lg",
               "hover:bg-blue-100 transition active:scale-95"
@@ -148,6 +107,7 @@ export default function SidebarMobile({
         {/* FOOTER */}
         <div className="border-t border-white/60 p-3 space-y-2">
           <button
+            type="button"
             onClick={handleLogout}
             className={cn(
               "group w-full flex items-center gap-3 px-4 py-3 rounded-xl",
@@ -171,7 +131,7 @@ export default function SidebarMobile({
 
           <div className="h-10 flex items-center justify-center">
             <span className="text-xs text-slate-500">
-              v1.0 SaaS
+              v1.0
             </span>
           </div>
         </div>
