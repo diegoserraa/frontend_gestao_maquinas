@@ -1,4 +1,4 @@
-import { apiPatch } from "@/lib/apiClient";
+import { apiGet, apiPatch, apiPut } from "@/lib/apiClient";
 import { getUser } from "@/modules/login/loginStorage";
 
 /**
@@ -29,4 +29,19 @@ export async function trocarSenha(senhaAtual: string, novaSenha: string): Promis
       trocandoSenha = false;
     }, 2000);
   }
+}
+
+/**
+ * Preferência pessoal: quais módulos (dentre os que a empresa contratou)
+ * aparecem no dashboard deste usuário. Nunca configurado ainda = todos os
+ * contratados (o servidor já resolve esse padrão).
+ */
+export async function getDashboardWidgets(): Promise<string[]> {
+  const { modulos } = await apiGet<{ modulos: string[] }>("/conta/dashboard-widgets");
+  return modulos;
+}
+
+export async function salvarDashboardWidgets(modulos: string[]): Promise<string[]> {
+  const resposta = await apiPut<{ modulos: string[] }>("/conta/dashboard-widgets", { modulos });
+  return resposta.modulos;
 }

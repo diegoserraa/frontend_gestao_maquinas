@@ -110,7 +110,7 @@ export function VinculoExternoModal({ open, onClose, onCriado, modulo = "monitor
           </div>
         </DialogHeader>
 
-        <div className="space-y-3 py-1">
+        <div className="space-y-3 px-6 py-1">
           <div className="space-y-1">
             <label className="text-xs font-medium text-slate-600">Nome da máquina *</label>
             <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Prensa 03" />

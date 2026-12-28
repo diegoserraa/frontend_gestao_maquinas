@@ -162,45 +162,61 @@ async function desenharConteudoEntrega(doc: Doc, entrega: EpiEntrega, comIdentif
   doc.text(linhasTermo, MARGEM, y, { lineHeightFactor: 1.4 });
   y += linhasTermo.length * 4 + 8;
 
+  // Assinatura em destaque, maior, no alto do bloco — é o registro que mais
+  // importa pra prova de entrega. A foto vem logo abaixo, bem menor, como
+  // reforço secundário.
+  const LARGURA_ASSINATURA = 85;
+  const ALTURA_ASSINATURA = 30;
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...COR_TEXTO);
   doc.text("Assinatura", MARGEM, y);
-  doc.text("Foto no momento da entrega", MARGEM + 76, y);
-  y += 3;
+  y += 4;
 
   try {
     const assinaturaDataUrl = await paraDataUrl(entrega.assinatura_url);
-    doc.addImage(assinaturaDataUrl, "PNG", MARGEM, y, 60, 22);
+    doc.addImage(assinaturaDataUrl, "PNG", MARGEM, y, LARGURA_ASSINATURA, ALTURA_ASSINATURA);
   } catch {
     doc.setFont("helvetica", "italic");
     doc.setFontSize(8);
     doc.setTextColor(...COR_APOIO);
     doc.text("(não foi possível carregar a assinatura)", MARGEM, y + 5);
   }
+  y += ALTURA_ASSINATURA + 3;
+
+  doc.setDrawColor(...COR_LINHA);
+  doc.line(MARGEM, y, MARGEM + 70, y);
+  y += 4.5;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(...COR_APOIO);
+  doc.text(entrega.colaborador_nome, MARGEM, y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text(`Entregue por ${entrega.entregue_por_nome} em ${formatarData(entrega.criado_em)}`, MARGEM + LARGURA_UTIL, y, { align: "right" });
+
+  y += 11;
+
+  const LARGURA_FOTO = 30;
+  const ALTURA_FOTO = 23.5;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(...COR_TEXTO);
+  doc.text("Foto no momento da entrega", MARGEM, y);
+  y += 4;
 
   try {
     const fotoDataUrl = await paraDataUrl(entrega.foto_identidade_url);
-    doc.addImage(fotoDataUrl, "JPEG", MARGEM + 76, y, 28, 22);
+    doc.addImage(fotoDataUrl, "JPEG", MARGEM, y, LARGURA_FOTO, ALTURA_FOTO);
   } catch {
     doc.setFont("helvetica", "italic");
     doc.setFontSize(8);
     doc.setTextColor(...COR_APOIO);
-    doc.text("(sem foto)", MARGEM + 76, y + 5);
+    doc.text("(sem foto)", MARGEM, y + 5);
   }
-
-  y += 24;
-
-  doc.setDrawColor(...COR_LINHA);
-  doc.line(MARGEM, y, MARGEM + 70, y);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(...COR_APOIO);
-  doc.text(entrega.colaborador_nome, MARGEM, y + 4.5);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.5);
-  doc.text(`Entregue por ${entrega.entregue_por_nome} em ${formatarData(entrega.criado_em)}`, MARGEM + LARGURA_UTIL, y + 4.5, { align: "right" });
 }
 
 /** Ficha avulsa de UMA entrega — PDF próprio, usado no botão "Ficha" de cada linha do histórico. */

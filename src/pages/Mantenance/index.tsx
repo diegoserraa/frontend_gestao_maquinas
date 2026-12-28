@@ -38,6 +38,7 @@ import { useSectors } from "@/hooks/useSector";
 import { OrdemServicoTimeline } from "../../modules/ordemServico/ordemDeServicoTimeline";
 import { OrdemServicoModal } from "../../components/modals/ordemServico/CriarOrdemServico";
 import { NovaInspecaoModal } from "../../components/modals/inspecao/NovaInspecaoModal";
+import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 
 /* ------------------------------------------------------------------ */
 /* SKELETONS — mesmo padrão visual do restante da tela (rounded-2xl,   */
@@ -96,6 +97,8 @@ export default function MachineDetails() {
   const [searchParams] = useSearchParams();
 
   const { sectors } = useSectors();
+  const { temModulo } = usePermissoes();
+  const temOs = temModulo("os");
 
   const [machine, setMachine] = useState<Machine | null>(null);
   const [osList, setOsList] = useState<OrdemServico[]>([]);
@@ -148,6 +151,8 @@ export default function MachineDetails() {
   const isTecnico = userRole === "TECNICO";
 
   useEffect(() => {
+    if (!temOs) return;
+
     async function carregarTecnicos() {
       try {
         const data = await listarTecnicos();
@@ -158,7 +163,7 @@ export default function MachineDetails() {
     }
 
     carregarTecnicos();
-  }, []);
+  }, [temOs]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -179,14 +184,18 @@ export default function MachineDetails() {
       setLoading(true);
 
       try {
-        const [m, os] = await Promise.all([
-          getMachineById(machineId),
-          getOrdensByMachineId(machineId),
-        ]);
-
+        const m = await getMachineById(machineId);
         setMachine(m);
-        setOsList(os ?? []);
         setSelectedOS(null);
+
+        if (temOs) {
+          try {
+            const os = await getOrdensByMachineId(machineId);
+            setOsList(os ?? []);
+          } catch (error) {
+            console.error(error);
+          }
+        }
       } catch (error) {
         console.error(error);
       } finally {
@@ -195,7 +204,7 @@ export default function MachineDetails() {
     }
 
     load();
-  }, [machineId]);
+  }, [machineId, temOs]);
 
   useEffect(() => {
     setPage(1);
@@ -317,98 +326,102 @@ const tecnicoAtual = selectedOS?.id_tecnico
         </div>
       </div>
 
-      {/* TABELA + TIMELINE */}
-      <div id="secao-ordens-servico" className={`flex gap-4 items-start ${hasOS ? "xl:flex-row" : ""}`}>
+      {/* TABELA + TIMELINE — só existe módulo de Manutenção (O.S.) contratado */}
+      {temOs && (
+        <>
+          <div id="secao-ordens-servico" className={`flex gap-4 items-start ${hasOS ? "xl:flex-row" : ""}`}>
 
-        <div className={`transition-all duration-300 w-full ${hasOS ? "xl:w-[65%]" : "xl:w-full"}`}>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className={`transition-all duration-300 w-full ${hasOS ? "xl:w-[65%]" : "xl:w-full"}`}>
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
 
-            <div className="p-4 border-b border-slate-200 bg-slate-50/40">
-              {loading ? (
-                <FiltersSkeleton />
-              ) : (
-                <MachineDetailsFilters
-                  status={status}
-                  onSearch={setSearch}
-                  onStatus={setStatus}
-                  onPriority={setPriority}
+                <div className="p-4 border-b border-slate-200 bg-slate-50/40">
+                  {loading ? (
+                    <FiltersSkeleton />
+                  ) : (
+                    <MachineDetailsFilters
+                      status={status}
+                      onSearch={setSearch}
+                      onStatus={setStatus}
+                      onPriority={setPriority}
+                    />
+                  )}
+                </div>
+
+                <div className="w-full px-2 py-2">
+                  {loading ? (
+                    <DataTableLoading />
+                  ) : (
+                    <>
+                      <div className="hidden sm:block">
+                        <DataTable
+                          columns={columns}
+                          data={paginated}
+                          onRowDoubleClick={(row) =>
+                            setSelectedOS(row)
+                          }
+                        />
+                      </div>
+
+                      <div className="sm:hidden p-2">
+                        <DataCards
+                          data={paginated}
+                          columns={cardColumns}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <Pagination
+                  page={page}
+                  totalItems={filtered.length}
+                  pageSize={pageSize}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
                 />
-              )}
+              </div>
             </div>
 
-            <div className="w-full px-2 py-2">
-              {loading ? (
-                <DataTableLoading />
-              ) : (
-                <>
-                  <div className="hidden sm:block">
-                    <DataTable
-                      columns={columns}
-                      data={paginated}
-                      onRowDoubleClick={(row) =>
-                        setSelectedOS(row)
-                      }
-                    />
-                  </div>
-
-                  <div className="sm:hidden p-2">
-                    <DataCards
-                      data={paginated}
-                      columns={cardColumns}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-
-            <Pagination
-              page={page}
-              totalItems={filtered.length}
-              pageSize={pageSize}
-              onPageChange={setPage}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
-        </div>
-
-        {/* TIMELINE DESKTOP */}
-        {hasOS && selectedOS && !isMobile && (
-          <div className="w-[35%] flex-shrink-0">
-            <OrdemServicoTimeline
-              os={selectedOS}
-              tecnicoNome={tecnicoAtual?.nome}
-              onClose={() => setSelectedOS(null)}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* MODAL MOBILE TIMELINE */}
-      {isMobile && (
-        <Dialog
-          open={!!selectedOS}
-          onOpenChange={(open) => {
-            if (!open) setSelectedOS(null);
-          }}
-        >
-          <DialogContent className="p-0 max-w-[95vw] w-full border-none">
-            {selectedOS && (
-              <OrdemServicoTimeline
-                os={selectedOS}
-                onClose={() => setSelectedOS(null)}
-              />
+            {/* TIMELINE DESKTOP */}
+            {hasOS && selectedOS && !isMobile && (
+              <div className="w-[35%] flex-shrink-0">
+                <OrdemServicoTimeline
+                  os={selectedOS}
+                  tecnicoNome={tecnicoAtual?.nome}
+                  onClose={() => setSelectedOS(null)}
+                />
+              </div>
             )}
-          </DialogContent>
-        </Dialog>
-      )}
+          </div>
 
-      {/* 👇 MODAL CRIAR OS */}
-      <OrdemServicoModal
-        open={openCreateOS}
-        onClose={() => setOpenCreateOS(false)}
-        machineId={machineId}
-        onSave={handleCreateOS}
-      />
+          {/* MODAL MOBILE TIMELINE */}
+          {isMobile && (
+            <Dialog
+              open={!!selectedOS}
+              onOpenChange={(open) => {
+                if (!open) setSelectedOS(null);
+              }}
+            >
+              <DialogContent className="p-0 max-w-[95vw] w-full border-none">
+                {selectedOS && (
+                  <OrdemServicoTimeline
+                    os={selectedOS}
+                    onClose={() => setSelectedOS(null)}
+                  />
+                )}
+              </DialogContent>
+            </Dialog>
+          )}
+
+          {/* 👇 MODAL CRIAR OS */}
+          <OrdemServicoModal
+            open={openCreateOS}
+            onClose={() => setOpenCreateOS(false)}
+            machineId={machineId}
+            onSave={handleCreateOS}
+          />
+        </>
+      )}
 
       {/* 👇 MODAL NOVA INSPEÇÃO */}
       {machine && (

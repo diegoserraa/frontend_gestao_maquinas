@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { getUser, getToken } from "@/modules/login/loginStorage";
 import { getMinhasPermissoes } from "./permissoesService";
 import {
+  assinarModulos,
   assinarPermissoes,
+  lerModulos,
   lerPermissoes,
+  modulosDoServidor,
   permissoesDoServidor,
+  salvarModulos,
   salvarPermissoes,
 } from "./permissoesStore";
 
@@ -17,6 +21,7 @@ import {
  */
 export function usePermissoes() {
   const estado = useSyncExternalStore(assinarPermissoes, lerPermissoes, permissoesDoServidor);
+  const modulos = useSyncExternalStore(assinarModulos, lerModulos, modulosDoServidor);
   const role = getUser()?.role ?? null;
 
   const pode = useCallback(
@@ -29,7 +34,16 @@ export function usePermissoes() {
     [estado, role]
   );
 
-  return useMemo(() => ({ pode, podeQualquer, role, lista: estado.lista }), [pode, podeQualquer, role, estado]);
+  /** A empresa tem este módulo opcional ativo? (ADMIN: sempre true, não opera empresa) */
+  const temModulo = useCallback(
+    (modulo: string) => role === "ADMIN" || modulos.conjunto.has(modulo),
+    [modulos, role]
+  );
+
+  return useMemo(
+    () => ({ pode, podeQualquer, temModulo, role, lista: estado.lista }),
+    [pode, podeQualquer, temModulo, role, estado]
+  );
 }
 
 const INTERVALO_MS = 60_000;
@@ -51,6 +65,7 @@ export function useSincronizarPermissoes(): void {
         if (!ativo) return;
 
         salvarPermissoes(eu.permissoes);
+        salvarModulos(eu.modulos);
 
         // o tipo do funcionário pode ter mudado (ex.: promovido a gestor)
         const usuario = getUser();

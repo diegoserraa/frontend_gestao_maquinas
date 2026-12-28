@@ -44,6 +44,8 @@ export type ResultadoSalvar = {
 export type MinhasPermissoes = {
   usuario: { id: number; role: string };
   permissoes: string[];
+  /** módulos opcionais que a empresa tem contratados/ativos (ADMIN: todos) */
+  modulos: string[];
 };
 
 /** Quais ações de uma linha (editar/excluir/ativar) devem aparecer nos botões. Sem a chave = aparece. */

@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { mascaraCnpj, mascaraTelefone } from "./cnpj";
 import { MODULOS_OPCIONAIS, PLANOS, UFS, type FormEmpresa } from "./empresaForm";
 import type { ModuloOpcional } from "./empresasTypes";
-import { calcularImplantacao, FAIXAS_PLANO, simularValorMensal } from "./precificacao";
+import { FAIXAS_PLANO, simularValorMensal } from "./precificacao";
 import type { Plano } from "./empresasTypes";
 
 const ICONE_MODULO: Record<ModuloOpcional, typeof Gauge> = {
@@ -84,7 +84,6 @@ function SimuladorValor({
   const [maquinasMonitoradas, setMaquinasMonitoradas] = useState(5);
   const [maquinasInspecionadas, setMaquinasInspecionadas] = useState(5);
   const [colaboradores, setColaboradores] = useState(30);
-  const [fechandoNestaVisita, setFechandoNestaVisita] = useState(false);
 
   if (!aberto) {
     return (
@@ -99,7 +98,7 @@ function SimuladorValor({
   }
 
   const resultado = simularValorMensal({ plano, modulos, maquinasMonitoradas, maquinasInspecionadas, colaboradores });
-  const implantacao = calcularImplantacao(resultado.precoPlano, fechandoNestaVisita);
+  const implantacao = resultado.total;
 
   return (
     <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
@@ -181,20 +180,9 @@ function SimuladorValor({
         </button>
       </div>
 
-      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-amber-800">
-          <input
-            type="checkbox"
-            checked={fechandoNestaVisita}
-            onChange={(e) => setFechandoNestaVisita(e.target.checked)}
-            className="size-3.5 rounded border-amber-300 accent-amber-600"
-          />
-          Fechando nesta visita (50% off na implantação)
-        </label>
-        <div className="mt-1 flex justify-between text-[11px] text-slate-600">
-          <span>Implantação (taxa única — 1 mensalidade do plano)</span>
-          <span className="font-semibold text-slate-800">R$ {implantacao.toFixed(2)}</span>
-        </div>
+      <div className="mt-3 flex justify-between rounded-lg border border-slate-200 bg-white p-2 text-[11px] text-slate-600">
+        <span>Implantação (taxa única — soma dos produtos)</span>
+        <span className="font-semibold text-slate-800">R$ {implantacao.toFixed(2)}</span>
       </div>
 
       <p className="mt-2 text-[10px] italic text-slate-400">

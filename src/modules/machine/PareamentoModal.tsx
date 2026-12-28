@@ -101,7 +101,7 @@ export function PareamentoModal({ open, onClose, maquina }: Props) {
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 px-6 py-2">
           {ocupado && !codigo ? (
             <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400" aria-busy="true">
               <Loader2 size={16} className="animate-spin" /> Gerando código...
@@ -132,7 +132,7 @@ export function PareamentoModal({ open, onClose, maquina }: Props) {
           </ol>
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t px-6 pt-3 pb-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onClose} className="h-10 w-full sm:h-9 sm:w-auto">
             Fechar
           </Button>

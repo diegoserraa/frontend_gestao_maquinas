@@ -5,8 +5,7 @@ import { registrarPush } from "@/modules/push/pushService";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { ShieldOff } from "lucide-react";
 
-import { DashboardGestorDesktop } from "@/modules/dashboardGestor/DashBoardGestorDesktop";
-import { DashboardGestorMobile } from "@/modules/dashboardGestor/DashboardGestorMobile";
+import { DashboardGestorComposto } from "@/modules/dashboardGestor/DashboardGestorComposto";
 
 import { DashboardAdmin } from "@/modules/empresas/DashboardAdmin";
 import { DashboardTecnico } from "@/modules/dashboardGestor/DashboardTecnico";
@@ -85,15 +84,13 @@ export default function Dashboard() {
       );
     }
 
-    return isMobile ? (
-      <DashboardGestorMobile
+    // composto pelos módulos que o próprio gestor escolheu ver (Configurações →
+    // Dashboard), dentre os que a empresa contratou — ver DashboardGestorComposto
+    return (
+      <DashboardGestorComposto
         periodo={periodo}
         onPeriodoChange={setPeriodo}
-      />
-    ) : (
-      <DashboardGestorDesktop
-        periodo={periodo}
-        onPeriodoChange={setPeriodo}
+        isMobile={isMobile}
       />
     );
   }

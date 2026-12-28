@@ -241,15 +241,21 @@ export function MachineDetailsActions({
      PERMISSÃO PARA ABRIR OS / INSPEÇÃO
   ========================= */
 
-  const { pode } = usePermissoes();
+  const { pode, temModulo } = usePermissoes();
   const podeAbrirOS = pode("os.criar");
   const podeInspecionar = inspecaoAtivo && pode("inspecao.realizar");
+  const temOs = temModulo("os");
 
   /* =========================
      CARREGAR INDICADORES
   ========================= */
 
   useEffect(() => {
+    if (!temOs) {
+      setLoadingIndicadores(false);
+      return;
+    }
+
     async function carregarIndicadores() {
       try {
         setLoadingIndicadores(true);
@@ -271,7 +277,7 @@ export function MachineDetailsActions({
     if (machineId) {
       carregarIndicadores();
     }
-  }, [machineId]);
+  }, [machineId, temOs]);
 
   /* =========================
      VALOR DOS INDICADORES
@@ -541,7 +547,7 @@ export function MachineDetailsActions({
             GESTOR / TÉCNICO
         ========================= */}
 
-        {(papel === "GESTOR" ||
+        {temOs && (papel === "GESTOR" ||
           papel === "TECNICO") && (
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
 

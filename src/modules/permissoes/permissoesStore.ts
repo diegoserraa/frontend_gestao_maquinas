@@ -78,3 +78,75 @@ export function assinarPermissoes(cb: () => void): () => void {
 }
 
 export const permissoesDoServidor = (): EstadoPermissoes => VAZIO;
+
+/**
+ * Módulos opcionais (os/monitoramento/inspecao/epi) que a empresa tem ativos —
+ * mesmo padrão de permissoesStore acima, guardado à parte pra não mexer no
+ * formato já testado de lerPermissoes/salvarPermissoes.
+ */
+const CHAVE_MODULOS = "modulos";
+
+export type EstadoModulos = { conjunto: ReadonlySet<string> };
+
+const MODULOS_VAZIO: EstadoModulos = { conjunto: new Set() };
+
+let modulosBrutoEmCache: string | null | undefined;
+let modulosEstadoEmCache: EstadoModulos = MODULOS_VAZIO;
+
+const ouvintesModulos = new Set<() => void>();
+const avisarModulos = () => ouvintesModulos.forEach((cb) => cb());
+
+export function lerModulos(): EstadoModulos {
+  let bruto: string | null = null;
+
+  try {
+    bruto = localStorage.getItem(CHAVE_MODULOS);
+  } catch {
+    return MODULOS_VAZIO;
+  }
+
+  if (bruto === modulosBrutoEmCache) return modulosEstadoEmCache;
+
+  modulosBrutoEmCache = bruto;
+
+  try {
+    const lista: string[] = bruto ? JSON.parse(bruto) : [];
+    modulosEstadoEmCache = Array.isArray(lista) ? { conjunto: new Set(lista) } : MODULOS_VAZIO;
+  } catch {
+    modulosEstadoEmCache = MODULOS_VAZIO;
+  }
+
+  return modulosEstadoEmCache;
+}
+
+export function salvarModulos(lista: string[]): void {
+  try {
+    localStorage.setItem(CHAVE_MODULOS, JSON.stringify(lista));
+  } catch {
+    // navegador sem armazenamento: segue sem cache
+  }
+
+  avisarModulos();
+}
+
+export function limparModulos(): void {
+  try {
+    localStorage.removeItem(CHAVE_MODULOS);
+  } catch {
+    // ignora
+  }
+
+  avisarModulos();
+}
+
+export function assinarModulos(cb: () => void): () => void {
+  ouvintesModulos.add(cb);
+  window.addEventListener("storage", cb);
+
+  return () => {
+    ouvintesModulos.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+export const modulosDoServidor = (): EstadoModulos => MODULOS_VAZIO;

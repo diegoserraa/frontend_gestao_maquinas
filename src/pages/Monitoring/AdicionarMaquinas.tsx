@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Cpu, Loader2, Wifi, TriangleAlert, Building2, Plus } from "lucide-react";
+import { Search, Cpu, Loader2, Wifi, TriangleAlert, Building2, Plus, QrCode } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { PareamentoModal } from "@/modules/machine/PareamentoModal";
 import { VinculoExternoModal } from "@/modules/machine/VinculoExternoModal";
+import { ExportarQrModal } from "@/modules/machine/ExportarQrModal";
 import { getMachines, toggleMonitoramento } from "@/modules/machine/machineService";
 import type { Machine } from "@/modules/machine/machineTypes";
 import { getTelemetriaAtual } from "@/modules/monitoramento/monitoramentoService";
@@ -47,6 +48,7 @@ function LinhaMaquina({
   alterando,
   onAlternar,
   onParear,
+  onExportar,
 }: {
   m: Machine;
   sinal: SinalMaquina;
@@ -55,6 +57,7 @@ function LinhaMaquina({
   alterando: boolean;
   onAlternar: () => void;
   onParear: () => void;
+  onExportar: () => void;
 }) {
   const ativa = !!m.monitoramento_ativo;
 
@@ -108,6 +111,15 @@ function LinhaMaquina({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-end">
+        <button
+          type="button"
+          onClick={onExportar}
+          title="Gerar etiqueta com QR Code pra colar na máquina"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        >
+          <QrCode size={13} /> QR Code
+        </button>
+
         <button
           type="button"
           onClick={onParear}
@@ -164,6 +176,7 @@ export default function AdicionarMaquinas() {
   const [busca, setBusca] = useState("");
   const [alterando, setAlterando] = useState<number | null>(null);
   const [pareando, setPareando] = useState<Machine | null>(null);
+  const [exportando, setExportando] = useState<Machine | null>(null);
   const [vinculoAberto, setVinculoAberto] = useState(false);
 
   async function carregar() {
@@ -335,6 +348,7 @@ export default function AdicionarMaquinas() {
                     alterando={alterando === m.id}
                     onAlternar={() => alternar(m)}
                     onParear={() => setPareando(m)}
+                    onExportar={() => setExportando(m)}
                   />
                 ))}
               </div>
@@ -357,6 +371,7 @@ export default function AdicionarMaquinas() {
                     alterando={alterando === m.id}
                     onAlternar={() => alternar(m)}
                     onParear={() => setPareando(m)}
+                    onExportar={() => setExportando(m)}
                   />
                 ))}
               </div>
@@ -379,6 +394,7 @@ export default function AdicionarMaquinas() {
                     alterando={alterando === m.id}
                     onAlternar={() => alternar(m)}
                     onParear={() => setPareando(m)}
+                    onExportar={() => setExportando(m)}
                   />
                 ))}
               </div>
@@ -388,6 +404,14 @@ export default function AdicionarMaquinas() {
       )}
 
       <PareamentoModal open={pareando !== null} onClose={() => setPareando(null)} maquina={pareando} />
+
+      <ExportarQrModal
+        open={exportando !== null}
+        onClose={() => setExportando(null)}
+        setores={[]}
+        maquinas={maquinas}
+        maquina={exportando}
+      />
 
       <VinculoExternoModal
         open={vinculoAberto}

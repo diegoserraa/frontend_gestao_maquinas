@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, ClipboardCheck, Loader2, Building2, AlertTriangle, Plus } from "lucide-react";
+import { Search, ClipboardCheck, Loader2, Building2, AlertTriangle, Plus, QrCode } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
@@ -10,6 +10,7 @@ import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { getMachines, toggleInspecao } from "@/modules/machine/machineService";
 import type { Machine } from "@/modules/machine/machineTypes";
 import { VinculoExternoModal } from "@/modules/machine/VinculoExternoModal";
+import { ExportarQrModal } from "@/modules/machine/ExportarQrModal";
 import { getModelos } from "@/modules/inspecao/inspecaoService";
 import type { InspecaoModelo } from "@/modules/inspecao/inspecaoTypes";
 import { getMaintenanceStatus } from "@/lib/helperMachine";
@@ -22,12 +23,14 @@ function LinhaMaquina({
   podeEditar,
   alterando,
   onAplicar,
+  onExportar,
 }: {
   m: Machine;
   modelos: InspecaoModelo[];
   podeEditar: boolean;
   alterando: boolean;
   onAplicar: (ativo: boolean, modeloId: string, intervaloDias: string) => void;
+  onExportar: () => void;
 }) {
   const [rascunho, setRascunho] = useState<Rascunho>({
     modeloId: m.inspecao_modelo_id ? String(m.inspecao_modelo_id) : "",
@@ -114,6 +117,15 @@ function LinhaMaquina({
           </span>
         )}
 
+        <button
+          type="button"
+          onClick={onExportar}
+          title="Gerar etiqueta com QR Code pra colar na máquina"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+        >
+          <QrCode size={13} /> QR Code
+        </button>
+
         <div className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
           {alterando ? (
             <Loader2 size={15} className="animate-spin text-slate-400" />
@@ -146,6 +158,7 @@ export default function InspecaoMaquinas() {
   const [busca, setBusca] = useState("");
   const [alterando, setAlterando] = useState<number | null>(null);
   const [vinculoAberto, setVinculoAberto] = useState(false);
+  const [exportando, setExportando] = useState<Machine | null>(null);
 
   async function carregar() {
     setCarregando(true);
@@ -284,10 +297,19 @@ export default function InspecaoMaquinas() {
               podeEditar={podeEditar}
               alterando={alterando === m.id}
               onAplicar={(ativo, modeloId, intervaloDias) => aplicar(m, ativo, modeloId, intervaloDias)}
+              onExportar={() => setExportando(m)}
             />
           ))}
         </div>
       )}
+
+      <ExportarQrModal
+        open={exportando !== null}
+        onClose={() => setExportando(null)}
+        setores={[]}
+        maquinas={maquinas}
+        maquina={exportando}
+      />
 
       <VinculoExternoModal
         open={vinculoAberto}

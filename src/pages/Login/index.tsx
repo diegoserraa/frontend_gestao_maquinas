@@ -32,7 +32,7 @@ export default function Login() {
     try {
       setLoading(true);
       const data = await login({ email, senha });
-      saveAuth(data.token, data.user, data.permissoes);
+      saveAuth(data.token, data.user, data.permissoes, data.modulos);
       // conta nova (senha temporária): primeiro cria a senha própria
       // volta para onde a pessoa ia antes de entrar (ex.: QR Code da máquina); senão, o início
       navigate(data.user.deve_trocar_senha ? "/trocar-senha" : (consumirDestino() ?? "/"));

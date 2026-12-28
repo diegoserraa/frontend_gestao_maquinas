@@ -1,25 +1,31 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, Wrench } from "lucide-react";
+import { Cpu, FileBarChart, Handshake, Settings } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 
 /**
- * Módulo "Configurações" — uma aba por módulo já vendido (Manutenção e
- * Monitoramento agora; Inspeção/EPI entram aqui nas próximas etapas, só
- * acrescentando linhas em `abas`, sem mexer em mais nada). Mesmo padrão de
- * EpiLayout.tsx/InspecaoLayout.tsx.
+ * Barra do módulo de Manutenção — mesmo espírito do Monitoramento/Inspeção/EPI:
+ * um módulo vendável à parte, com tudo que é dele debaixo de uma aba só
+ * (máquinas, parceiros, relatório e configurações). A tela de detalhe de uma
+ * máquina (/machines/:id) fica fora, igual à ficha de um colaborador de EPI —
+ * é tela de detalhe, não aba do módulo.
  */
-export default function ConfiguracoesLayout() {
+export default function ManutencaoLayout() {
   const { pode } = usePermissoes();
 
   const abas = [
-    { to: "/configuracoes/manutencao", label: "Manutenção", icon: Wrench, end: true, mostrar: pode("configuracoes.ver") },
-    { to: "/configuracoes/monitoramento", label: "Monitoramento", icon: Activity, end: true, mostrar: pode("configuracoes.ver") },
+    { to: "/machines", label: "Máquinas", icon: Cpu, end: true, mostrar: true },
+    { to: "/machines/parceiros", label: "Parceiros", icon: Handshake, end: false, mostrar: pode("parceiros.ver") },
+    { to: "/machines/relatorio", label: "Relatório", icon: FileBarChart, end: false, mostrar: pode("relatorios.ver") },
+    { to: "/machines/configuracoes", label: "Configurações", icon: Settings, end: false, mostrar: pode("configuracoes.ver") },
   ];
 
   return (
     <div className="space-y-4">
+      {/* mesmo padrão responsivo de InspecaoLayout/EpiLayout: grid de 2
+          colunas no mobile (ícone em cima, rótulo embaixo), flex numa linha
+          só no desktop */}
       <nav className="grid grid-cols-2 gap-1.5 border-b border-slate-200 pb-2 sm:flex sm:flex-wrap sm:items-center">
         {abas
           .filter((a) => a.mostrar)

@@ -180,6 +180,11 @@ export default function Users() {
   async function handleSave(
     dataForm: any
   ) {
+    const modulosRestringiveis =
+      dataForm.role === "TECNICO" || dataForm.role === "OPERADOR"
+        ? dataForm.modulos
+        : undefined;
+
     if (selectedUser) {
       await updateUser(
         selectedUser.id,
@@ -188,6 +193,7 @@ export default function Users() {
           email: dataForm.email,
           role: dataForm.role,
           ativo: dataForm.ativo,
+          modulos: modulosRestringiveis,
         }
       );
 
@@ -200,6 +206,7 @@ export default function Users() {
         email: dataForm.email,
         senha: dataForm.senha,
         role: dataForm.role,
+        modulos: modulosRestringiveis,
       });
 
       notify.success(

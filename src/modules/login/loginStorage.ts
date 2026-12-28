@@ -1,5 +1,5 @@
 import type { User } from "./loginType";
-import { limparPermissoes, salvarPermissoes } from "@/modules/permissoes/permissoesStore";
+import { limparModulos, limparPermissoes, salvarModulos, salvarPermissoes } from "@/modules/permissoes/permissoesStore";
 
 
 /** Recado que a tela de login mostra uma vez (ex.: sessão encerrada por troca de senha). */
@@ -8,10 +8,12 @@ export const AVISO_DE_LOGIN = "aviso_de_login";
 export function saveAuth(
   token:string,
   user:User,
-  permissoes:string[] = []
+  permissoes:string[] = [],
+  modulos:string[] = []
 ){
 
   salvarPermissoes(permissoes);
+  salvarModulos(modulos);
 
 
   localStorage.setItem(
@@ -55,6 +57,7 @@ export function getUser():User|null{
 export function logout(){
 
   limparPermissoes();
+  limparModulos();
 
   localStorage.removeItem(
     "token"

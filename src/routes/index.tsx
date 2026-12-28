@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 
 
 import MainLayout from "@/components/layout/MainLayout";
@@ -20,15 +20,17 @@ import Login from "@/pages/Login";
 import TrocarSenha from "@/pages/TrocarSenha";
 
 const Machines = lazy(() => import("@/pages/Machines"));
+const ManutencaoLayout = lazy(() => import("@/pages/Machines/ManutencaoLayout"));
+const RelatorioManutencao = lazy(() => import("@/pages/Machines/Relatorio"));
 const Sector = lazy(() => import("@/pages/Sector"));
 const User = lazy(() => import("@/pages/User"));
 const Partner = lazy(() => import("@/pages/Partner"));
 const MachineDetails = lazy(() => import("@/pages/Mantenance"));
 const OrdemServicoDetails = lazy(() => import("@/pages/OrdemServico"));
-const Reports = lazy(() => import("@/pages/Relatorio"));
 const Monitoring = lazy(() => import("@/pages/Monitoring"));
 const MonitoringLayout = lazy(() => import("@/pages/Monitoring/MonitoringLayout"));
 const MonitoringRelatorios = lazy(() => import("@/pages/Monitoring/Relatorios"));
+const MonitoringAlertas = lazy(() => import("@/pages/Monitoring/Alertas"));
 const MonitoringAdicionarMaquinas = lazy(() => import("@/pages/Monitoring/AdicionarMaquinas"));
 const Empresas = lazy(() => import("@/pages/Empresas"));
 const Planos = lazy(() => import("@/pages/Planos"));
@@ -47,9 +49,9 @@ const EpiColaboradorPerfil = lazy(() => import("@/pages/Epi/ColaboradorPerfil"))
 const EpiGrupos = lazy(() => import("@/pages/Epi/Grupos"));
 const EpiConformidade = lazy(() => import("@/pages/Epi/Conformidade"));
 const EpiRelatorio = lazy(() => import("@/pages/Epi/Relatorio"));
-const ConfiguracoesLayout = lazy(() => import("@/pages/Configuracoes/ConfiguracoesLayout"));
 const ConfiguracoesManutencao = lazy(() => import("@/pages/Configuracoes/Manutencao"));
 const ConfiguracoesMonitoramento = lazy(() => import("@/pages/Configuracoes/Monitoramento"));
+const ConfiguracoesDashboard = lazy(() => import("@/pages/Configuracoes/Dashboard"));
 
 /** Envolve uma rota lazy com o fallback de carregamento — evita repetir o
  * mesmo <Suspense> em cada uma das entradas abaixo. */
@@ -118,10 +120,37 @@ export const router = createBrowserRouter([
       {
         path: "machines",
         element: (
-          <RotaComPermissao permissao="maquinas.ver">
-            {comCarregamento(<Machines />)}
+          <RotaComPermissao permissao="maquinas.ver" modulo="os">
+            {comCarregamento(<ManutencaoLayout />)}
           </RotaComPermissao>
         ),
+        children: [
+          { index: true, element: comCarregamento(<Machines />) },
+          {
+            path: "parceiros",
+            element: (
+              <RotaComPermissao permissao="parceiros.ver">
+                {comCarregamento(<Partner />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "relatorio",
+            element: (
+              <RotaComPermissao permissao="relatorios.ver">
+                {comCarregamento(<RelatorioManutencao />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "configuracoes",
+            element: (
+              <RotaComPermissao permissao="configuracoes.ver">
+                {comCarregamento(<ConfiguracoesManutencao />)}
+              </RotaComPermissao>
+            ),
+          },
+        ],
       },
 
 
@@ -136,10 +165,26 @@ export const router = createBrowserRouter([
           { index: true, element: comCarregamento(<Monitoring />) },
           { path: "relatorios", element: comCarregamento(<MonitoringRelatorios />) },
           {
+            path: "alertas",
+            element: (
+              <RotaComPermissao permissao="relatorios.ver">
+                {comCarregamento(<MonitoringAlertas />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
             path: "maquinas",
             element: (
               <RotaComPermissao permissao="monitoramento.configurar_limites">
                 {comCarregamento(<MonitoringAdicionarMaquinas />)}
+              </RotaComPermissao>
+            ),
+          },
+          {
+            path: "configuracoes",
+            element: (
+              <RotaComPermissao permissao="configuracoes.ver">
+                {comCarregamento(<ConfiguracoesMonitoramento />)}
               </RotaComPermissao>
             ),
           },
@@ -222,19 +267,6 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        path: "configuracoes",
-        element: (
-          <RotaComPermissao permissao="configuracoes.ver">
-            {comCarregamento(<ConfiguracoesLayout />)}
-          </RotaComPermissao>
-        ),
-        children: [
-          { index: true, element: <Navigate to="manutencao" replace /> },
-          { path: "manutencao", element: comCarregamento(<ConfiguracoesManutencao />) },
-          { path: "monitoramento", element: comCarregamento(<ConfiguracoesMonitoramento />) },
-        ],
-      },
-      {
         // fora do EpiLayout (sem a barra de abas) de propósito: é uma tela de
         // detalhe, não mais uma aba do módulo
         path: "epi/colaboradores/:id",
@@ -277,10 +309,10 @@ export const router = createBrowserRouter([
 
 
       {
-        path: "partner",
+        path: "configuracoes",
         element: (
-          <RotaComPermissao permissao="parceiros.ver">
-            {comCarregamento(<Partner />)}
+          <RotaComPermissao permissao="configuracoes.ver">
+            {comCarregamento(<ConfiguracoesDashboard />)}
           </RotaComPermissao>
         ),
       },
@@ -318,15 +350,6 @@ export const router = createBrowserRouter([
           <RotaSoAdmin>
             {comCarregamento(<ContatosSite />)}
           </RotaSoAdmin>
-        ),
-      },
-
-       {
-        path: "reports",
-        element: (
-          <RotaComPermissao permissao="relatorios.ver">
-            {comCarregamento(<Reports />)}
-          </RotaComPermissao>
         ),
       },
 

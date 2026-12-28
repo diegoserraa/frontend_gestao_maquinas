@@ -564,6 +564,54 @@ export function DashboardErrorState({
   );
 }
 
+// ── indicador pulsante de card de alerta ──────────────────
+//
+// Mesmo selo "ao vivo" do card de Preventivas Vencidas (ponto pulsando +
+// contagem + pills de severidade) — pra qualquer card que liste algo que
+// precisa de ação agora, em vez de repetir o mesmo JSX em cada widget.
+
+const DOT_CORES = {
+  red: "bg-red-500",
+  amber: "bg-amber-500",
+} as const;
+
+const PILL_CORES = {
+  red: "bg-red-50 text-red-700",
+  amber: "bg-amber-50 text-amber-700",
+  slate: "bg-slate-100 text-slate-600",
+} as const;
+
+export function IndicadorPulsante({
+  cor,
+  total,
+  rotulo,
+  pills = [],
+}: {
+  cor: keyof typeof DOT_CORES;
+  total: number;
+  rotulo: string;
+  pills?: { label: string; tone: keyof typeof PILL_CORES }[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <span className="inline-flex items-center gap-1.5 shrink-0">
+        <span className="relative flex h-2 w-2">
+          <span className={`absolute inline-flex h-full w-full rounded-full ${DOT_CORES[cor]} opacity-75 animate-ping`} />
+          <span className={`relative inline-flex h-2 w-2 rounded-full ${DOT_CORES[cor]}`} />
+        </span>
+        <span className="text-sm font-bold text-slate-800 tabular-nums">{total}</span>
+        <span className="text-xs text-slate-400">{rotulo}</span>
+      </span>
+
+      {pills.map((p) => (
+        <span key={p.label} className={`text-[11px] font-semibold px-2 py-1 rounded-full ${PILL_CORES[p.tone]}`}>
+          {p.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 // ── estado vazio de gráfico ───────────────────────────────
 
 export function ChartEmptyState({

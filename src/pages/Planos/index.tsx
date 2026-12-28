@@ -175,7 +175,7 @@ function PainelConsolidado({
   inspecao,
   epi,
 }: {
-  plano: Plano;
+  plano: Plano | null;
   monitoramento: FaixaModulo | null;
   inspecao: FaixaModulo | null;
   epi: FaixaModulo | null;
@@ -187,14 +187,16 @@ function PainelConsolidado({
   const implantacao = resultado.total;
 
   const modulosIniciais: ModuloOpcional[] = [
-    "os",
+    ...(plano ? (["os"] as const) : []),
     ...(monitoramento ? (["monitoramento"] as const) : []),
     ...(inspecao ? (["inspecao"] as const) : []),
     ...(epi ? (["epi"] as const) : []),
   ];
 
+  const nadaSelecionado = modulosIniciais.length === 0;
+
   const valoresIniciais: Partial<FormEmpresa> = {
-    plano,
+    plano: plano ?? "",
     modulos: modulosIniciais,
     valor_mensal: resultado.total.toFixed(2),
   };
@@ -235,14 +237,17 @@ function PainelConsolidado({
 
       <Button
         type="button"
+        disabled={nadaSelecionado}
         onClick={() => setContratarAberto(true)}
-        className="mt-4 h-10 w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+        className="mt-4 h-10 w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white disabled:opacity-50"
       >
         <FileSignature size={15} /> Contratar
       </Button>
 
       <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
-        Clique nos cards pela página pra montar o cenário — o resumo atualiza sozinho aqui.
+        {nadaSelecionado
+          ? "Selecione pelo menos um módulo pela página pra habilitar a contratação."
+          : "Clique nos cards pela página pra montar o cenário — o resumo atualiza sozinho aqui."}
       </p>
 
       <NovaEmpresaModal
@@ -257,7 +262,7 @@ function PainelConsolidado({
 
 /** Página de referência de preços — pra consultar e simular na hora de negociar, sem abrir modal de empresa. */
 export default function Planos() {
-  const [plano, setPlano] = useState<Plano>("STARTER");
+  const [plano, setPlano] = useState<Plano | null>("STARTER");
   const [monitoramento, setMonitoramento] = useState<FaixaModulo | null>(null);
   const [inspecao, setInspecao] = useState<FaixaModulo | null>(null);
   const [epi, setEpi] = useState<FaixaModulo | null>(null);
@@ -276,8 +281,8 @@ export default function Planos() {
         <Secao
           icon={Wrench}
           cor="blue"
-          titulo="Plano base — por licença"
-          subtitulo="Licença conta só quem executa manutenção (técnico/operador/mecânico). Gestor não consome licença — acesso de gestão é ilimitado. Quem só abre uma solicitação também não consome."
+          titulo="Plano base — módulo de Manutenção, por licença"
+          subtitulo="O plano base É o módulo de Manutenção: licença conta só quem executa manutenção (técnico/operador/mecânico). Gestor não consome licença — acesso de gestão é ilimitado. Cliente sem Manutenção (só Monitoramento, Inspeção e/ou EPI)? Clique no card marcado de novo pra tirar."
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FAIXAS_PLANO.map((f) => {
@@ -291,7 +296,7 @@ export default function Planos() {
                   preco={f.preco}
                   destaque={f.destaque}
                   selecionado={selecionado}
-                  onClick={() => setPlano(f.plano)}
+                  onClick={() => setPlano(plano === f.plano ? null : f.plano)}
                   extra={
                     <>
                       <p className="mt-2 text-[11px] text-slate-400">{info.exemplo}</p>
@@ -306,14 +311,20 @@ export default function Planos() {
             })}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-            <span className="text-xs font-semibold text-slate-600">Incluso em todos os planos:</span>
-            {INCLUSO_EM_TODOS.map((item) => (
-              <span key={item} className="flex items-center gap-1.5 text-xs text-slate-600">
-                <BadgeCheck size={13} className="text-emerald-600" /> {item}
-              </span>
-            ))}
-          </div>
+          {plano ? (
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <span className="text-xs font-semibold text-slate-600">Incluso no módulo de Manutenção:</span>
+              {INCLUSO_EM_TODOS.map((item) => (
+                <span key={item} className="flex items-center gap-1.5 text-xs text-slate-600">
+                  <BadgeCheck size={13} className="text-emerald-600" /> {item}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-700">
+              Nenhum plano selecionado — a empresa não terá o módulo de Manutenção (sem O.S., sem cadastro de técnico/licença). Só os módulos extras marcados abaixo.
+            </p>
+          )}
         </Secao>
 
         <Secao

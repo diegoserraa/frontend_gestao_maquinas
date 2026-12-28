@@ -150,28 +150,25 @@ export function rotuloPlano(plano: Plano): string {
   }
 }
 
-/** Implantação = 1 mensalidade do plano contratado — com o "fechando nesta visita" (50% off). */
-export function calcularImplantacao(precoPlano: number, fechandoNestaVisita: boolean): number {
-  return fechandoNestaVisita ? Math.round(precoPlano * 0.5 * 100) / 100 : precoPlano;
-}
-
 /**
  * Consolida a seleção feita diretamente nos cards da página de referência (um clique = uma
  * faixa escolhida, sem precisar digitar quantidade) — mesma regra de desconto de pacote do
  * `simularValorMensal`, só que a entrada já vem como a faixa escolhida, não uma quantidade.
  */
 export function consolidarSelecao(entrada: {
-  plano: Plano;
+  /** null = empresa sem o módulo de Manutenção (nenhum plano base de licenças) */
+  plano: Plano | null;
   monitoramento: FaixaModulo | null;
   inspecao: FaixaModulo | null;
   epi: FaixaModulo | null;
 }): ResultadoSimulacao {
-  const precoPlano = precoDoPlano(entrada.plano);
-  const linhas: LinhaSimulacao[] = [{ label: `Plano ${rotuloPlano(entrada.plano)}`, valor: precoPlano }];
+  const precoPlano = entrada.plano ? precoDoPlano(entrada.plano) : 0;
+  const linhaPlano: LinhaSimulacao[] = entrada.plano ? [{ label: `Plano ${rotuloPlano(entrada.plano)}`, valor: precoPlano }] : [];
+  const linhasAvulsas: LinhaSimulacao[] = [];
 
   if (entrada.monitoramento) {
     const f = entrada.monitoramento;
-    linhas.push({
+    linhasAvulsas.push({
       label: `Monitoramento — ${f.nome} (${rotuloFaixa(f)} máq., estimativa)`,
       valor: estimativaMonitoramento(f.max ?? f.min),
       soConsulta: true,
@@ -180,7 +177,7 @@ export function consolidarSelecao(entrada: {
 
   if (entrada.inspecao) {
     const f = entrada.inspecao;
-    linhas.push({
+    linhasAvulsas.push({
       label: `Inspeção — ${f.nome} (${rotuloFaixa(f)} máq., estimativa)`,
       valor: estimativaInspecao(f.max ?? f.min),
       soConsulta: true,
@@ -189,11 +186,13 @@ export function consolidarSelecao(entrada: {
 
   if (entrada.epi) {
     const f = entrada.epi;
-    linhas.push({ label: `EPI — ${f.nome} (${rotuloFaixa(f)} colab.)`, valor: f.preco ?? 0 });
+    linhasAvulsas.push({ label: `EPI — ${f.nome} (${rotuloFaixa(f)} colab.)`, valor: f.preco ?? 0 });
   }
 
+  const linhas = [...linhaPlano, ...linhasAvulsas];
+
   const qtdAvulsos = [entrada.monitoramento, entrada.inspecao, entrada.epi].filter(Boolean).length;
-  const modulosFechados = linhas.slice(1).filter((l) => !l.soConsulta);
+  const modulosFechados = linhasAvulsas.filter((l) => !l.soConsulta);
   const somaFechados = modulosFechados.reduce((s, l) => s + l.valor, 0);
   const valorDesconto = qtdAvulsos >= 2 && somaFechados > 0 ? somaFechados * 0.1 : 0;
 

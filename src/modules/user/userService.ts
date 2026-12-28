@@ -5,6 +5,17 @@ export async function getUsers(): Promise<User[]> {
   return apiGet<User[]>("/usuarios");
 }
 
+export type UsuarioModulos = {
+  /** módulos contratados pela empresa (universo de opções) */
+  contratados: string[];
+  /** dentre os contratados, os que esse usuário pode acessar */
+  permitidos: string[];
+};
+
+export async function getUserModulos(id: number): Promise<UsuarioModulos> {
+  return apiGet<UsuarioModulos>(`/usuarios/${id}/modulos`);
+}
+
 export async function createUser(payload: unknown): Promise<User> {
   return apiPost<User>("/usuarios", payload);
 }
