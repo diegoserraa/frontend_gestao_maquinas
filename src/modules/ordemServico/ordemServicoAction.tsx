@@ -20,7 +20,7 @@ import type { OrdemServico } from "../machineDetails/machineDetailsTypes";
 import type { Tecnico } from "./ordemServicoType";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import { acoesDaOS } from "./regrasAcoesOS";
-import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
+import { getRegrasOrdemServico } from "@/modules/configuracoes/configuracaoService";
 import { extrairIdDaMaquina } from "@/modules/machine/qrMaquina";
 
 import { FinalizarOrdemServicoModal } from "../../components/modals/ordemServico/FinalizarOrdemServico";
@@ -65,10 +65,10 @@ export function OrdemServicoActions({
   const [osParaIniciar, setOsParaIniciar] = useState<OrdemServico | null>(null);
 
   useEffect(() => {
-    getConfiguracoes()
-      .then((config) => {
-        setExigirQrIniciar(config["os.exigir_qr_iniciar"] === "true");
-        setExigirFotoFinalizar(config["os.exigir_foto_finalizar"] === "true");
+    getRegrasOrdemServico()
+      .then((regras) => {
+        setExigirQrIniciar(regras.exigirQrIniciar);
+        setExigirFotoFinalizar(regras.exigirFotoFinalizar);
       })
       .catch(() => undefined);
   }, []);

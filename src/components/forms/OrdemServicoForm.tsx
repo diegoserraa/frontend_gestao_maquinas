@@ -9,7 +9,7 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
+import { getRegrasOrdemServico } from "@/modules/configuracoes/configuracaoService";
 
 import { Settings, Gauge, OctagonPause } from "lucide-react";
 
@@ -85,9 +85,9 @@ export function OrdemServicoForm({
   // — só se a pessoa ainda não mexeu nesse campo, pra não sobrescrever uma
   // escolha dela caso a configuração demore a chegar
   useEffect(() => {
-    getConfiguracoes()
-      .then((config) => {
-        const padrao = config["os.prioridade_padrao"];
+    getRegrasOrdemServico()
+      .then((regras) => {
+        const padrao = regras.prioridadePadrao;
         if (padrao && !touched.prioridade) {
           setForm((f) => ({ ...f, prioridade: padrao as OrdemServicoFormData["prioridade"] }));
         }

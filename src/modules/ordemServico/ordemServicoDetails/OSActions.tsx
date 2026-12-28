@@ -27,7 +27,7 @@ import {
   cancelarOS,
 } from "@/modules/ordemServico/ordemServicoService";
 import type { OrdemServico, Tecnico } from "@/modules/ordemServico/ordemServicoType";
-import { getConfiguracoes } from "@/modules/configuracoes/configuracaoService";
+import { getRegrasOrdemServico } from "@/modules/configuracoes/configuracaoService";
 import { extrairIdDaMaquina } from "@/modules/machine/qrMaquina";
 
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
@@ -107,10 +107,10 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
   const [scannerIniciarAberto, setScannerIniciarAberto] = useState(false);
 
   useEffect(() => {
-    getConfiguracoes()
-      .then((config) => {
-        setExigirQrIniciar(config["os.exigir_qr_iniciar"] === "true");
-        setExigirFotoFinalizar(config["os.exigir_foto_finalizar"] === "true");
+    getRegrasOrdemServico()
+      .then((regras) => {
+        setExigirQrIniciar(regras.exigirQrIniciar);
+        setExigirFotoFinalizar(regras.exigirFotoFinalizar);
       })
       .catch(() => undefined);
   }, []);
