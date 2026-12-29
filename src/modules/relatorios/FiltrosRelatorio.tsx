@@ -42,6 +42,8 @@ type FiltrosRelatorioProps = {
   nomeArquivoPadrao: string;
   /** só o Histórico de O.S. usa — Indicadores por Máquina não tem esse filtro */
   mostrarFiltroParada?: boolean;
+  /** Materiais ainda não tem endpoint de exportação — esconde o botão em vez de oferecer algo que não funciona */
+  mostrarExportar?: boolean;
 };
 
 export function FiltrosRelatorio({
@@ -55,6 +57,7 @@ export function FiltrosRelatorio({
   exportando = false,
   nomeArquivoPadrao,
   mostrarFiltroParada = false,
+  mostrarExportar = true,
 }: FiltrosRelatorioProps) {
   const { pode } = usePermissoes();
   const [modalExportarAberto, setModalExportarAberto] =
@@ -627,6 +630,7 @@ export function FiltrosRelatorio({
         </div>
 
         {/* BOTÃO EXPORTAR */}
+        {mostrarExportar && (
         <div className="min-w-0 w-full flex flex-col justify-end">
           <span
             aria-hidden
@@ -676,6 +680,7 @@ export function FiltrosRelatorio({
           </Button>
 )}
         </div>
+        )}
       </div>
 
       {/* MÁQUINA PARADA — só aparece no Histórico de O.S. */}

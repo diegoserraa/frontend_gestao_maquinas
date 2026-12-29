@@ -12,7 +12,6 @@ import {
 
 import {
   SectionCard,
-  PeriodoFilter,
   toNumber,
   formatCurrency,
   formatCompactNumber,
@@ -21,6 +20,9 @@ import {
 } from "../dashboardGestor/DashboardGestorParts";
 import type { MateriaisGestor } from "../dashboardGestor/DashboardGestorTypes";
 
+import { useOpcoesFiltroRelatorio } from "../../hooks/useOpcoesFiltroRelatorio";
+import { FiltrosRelatorio } from "./FiltrosRelatorio";
+import { FILTROS_VAZIOS, type FiltrosRelatorio as FiltrosRelatorioType } from "./types";
 import { RelatorioErro, RelatorioVazio } from "./RelatorioEstados";
 import { getRelatorioMateriais } from "./materiaisRelatorioService";
 
@@ -57,37 +59,50 @@ function variacaoMensal(atual: number, anterior: number | null) {
 }
 
 export function RelatorioMateriais() {
-  const [periodo, setPeriodo] = useState(getDefaultPeriodo());
+  const periodoPadrao = getDefaultPeriodo();
+  const [filtros, setFiltros] = useState<FiltrosRelatorioType>({
+    ...FILTROS_VAZIOS,
+    dataInicial: periodoPadrao.dataInicio,
+    dataFinal: periodoPadrao.dataFim,
+  });
+  const { setores, maquinas } = useOpcoesFiltroRelatorio();
   const [dados, setDados] = useState<MateriaisGestor | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
-  const [tentativa, setTentativa] = useState(0);
 
-  useEffect(() => {
-    let ativo = true;
+  function carregar(f: FiltrosRelatorioType) {
     setLoading(true);
     setErro(false);
 
-    getRelatorioMateriais(periodo.dataInicio, periodo.dataFim)
-      .then((r) => ativo && setDados(r))
-      .catch(() => ativo && setErro(true))
-      .finally(() => ativo && setLoading(false));
+    getRelatorioMateriais(f.dataInicial, f.dataFinal, f.setorId, f.maquinaId)
+      .then(setDados)
+      .catch(() => setErro(true))
+      .finally(() => setLoading(false));
+  }
 
-    return () => {
-      ativo = false;
-    };
-  }, [periodo.dataInicio, periodo.dataFim, tentativa]);
+  useEffect(() => {
+    carregar(filtros);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const totalGasto = toNumber(dados?.resumo.total_gasto ?? 0);
   const categoriaMaisPesada = dados?.porCategoria[0];
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <PeriodoFilter dataInicio={periodo.dataInicio} dataFim={periodo.dataFim} onChange={setPeriodo} />
-      </div>
+      <FiltrosRelatorio
+        filtros={filtros}
+        onChange={setFiltros}
+        setores={setores}
+        maquinas={maquinas}
+        onVisualizar={() => carregar(filtros)}
+        onExportar={() => {}}
+        loading={loading}
+        nomeArquivoPadrao="materiais-utilizados"
+        mostrarExportar={false}
+      />
 
-      {erro && <SectionCard title="Materiais Utilizados"><RelatorioErro onRetry={() => setTentativa((t) => t + 1)} /></SectionCard>}
+      {erro && <SectionCard title="Materiais Utilizados"><RelatorioErro onRetry={() => carregar(filtros)} /></SectionCard>}
 
       {!erro && loading && <RelatorioMateriaisSkeleton />}
 
