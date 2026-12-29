@@ -24,7 +24,7 @@ import {
 import { getPartners } from "@/modules/partner/partnerService";
 import { notify } from "@/lib/notify";
 import type { Partner } from "@/modules/partner/partnerTypes";
-import { Loader2, Search, Building2, X as XIcon, Sparkles, Plus, Trash2, Receipt } from "lucide-react";
+import { Loader2, Search, Building2, X as XIcon, Sparkles, Plus, Trash2, Receipt, Tag, Package, Hash } from "lucide-react";
 import {
   listarMateriais,
   extrairRecibo,
@@ -574,70 +574,87 @@ export function FinalizarOrdemServicoModal({
                   </div>
                 )}
 
-                {materiaisPendentes.map((item, idx) => (
-                  <div key={idx} className="rounded-xl border border-slate-200 p-3 space-y-2.5">
-                    <div className="flex items-start gap-2">
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
-                          Categoria
+                {materiaisPendentes.map((item, idx) => {
+                  const subtotal = (Number(item.quantidade) || 0) * (Number(item.valor_unitario) || 0);
+                  const campoBase =
+                    "w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm transition-all outline-none hover:shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+                  const rotulo =
+                    "flex items-center gap-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wide";
+
+                  return (
+                    <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-400">Material {idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => removerMaterialPendente(idx)}
+                          className="text-slate-300 hover:text-red-500 shrink-0"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className={`${rotulo} text-violet-500`}>
+                          <Tag size={11} /> Categoria
                         </label>
                         <input
                           value={item.categoria ?? ""}
                           onChange={(e) => atualizarMaterialPendente(idx, "categoria", e.target.value)}
                           placeholder="ex: correia"
                           title='Tipo genérico da peça (ex.: "correia", "rolamento") — usado pra agrupar relatórios mesmo quando a descrição do recibo muda de loja pra loja.'
-                          className="w-full text-sm rounded-lg border border-slate-200 bg-violet-50/60 px-2.5 py-2 text-violet-700 shadow-sm transition-all outline-none hover:shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={`${campoBase} bg-violet-50 text-violet-700 font-medium`}
                         />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removerMaterialPendente(idx)}
-                        className="mt-5 text-slate-300 hover:text-red-500 shrink-0"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
-                        Item
-                      </label>
-                      <input
-                        value={item.descricao}
-                        onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
-                        placeholder="Como está no recibo"
-                        className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm transition-all outline-none hover:shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
-                          Quantidade
+                        <label className={rotulo}>
+                          <Package size={11} /> Item
                         </label>
                         <input
-                          value={item.quantidade}
-                          onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
-                          placeholder="1"
-                          title="Quantidade comprada/usada"
-                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm transition-all outline-none hover:shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          value={item.descricao}
+                          onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
+                          placeholder="Como está no recibo"
+                          className={`${campoBase} bg-white`}
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
-                          Valor unitário
-                        </label>
-                        <input
-                          value={item.valor_unitario}
-                          onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
-                          placeholder="0,00"
-                          title="Valor unitário em reais"
-                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm transition-all outline-none hover:shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className={rotulo}>
+                            <Hash size={11} /> Quantidade
+                          </label>
+                          <input
+                            value={item.quantidade}
+                            onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
+                            placeholder="1"
+                            title="Quantidade comprada/usada"
+                            className={`${campoBase} bg-white`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className={rotulo}>
+                            <Receipt size={11} /> Valor unitário
+                          </label>
+                          <input
+                            value={item.valor_unitario}
+                            onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
+                            placeholder="0,00"
+                            title="Valor unitário em reais"
+                            className={`${campoBase} bg-white`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-slate-200 pt-2.5">
+                        <span className="text-[11px] text-slate-400">Qtd × valor unitário</span>
+                        <span className="text-sm font-semibold text-slate-700">
+                          {subtotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 <button
                   type="button"

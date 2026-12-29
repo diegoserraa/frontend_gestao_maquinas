@@ -43,24 +43,30 @@ export function OSMateriais({ osId }: Props) {
         <h2 className="font-semibold text-slate-800 text-sm">Materiais utilizados</h2>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {materiais.map((m) => (
-          <div key={m.id} className="flex items-center justify-between text-xs border border-slate-100 rounded-lg px-3 py-2">
-            <div>
-              <span className="font-medium text-slate-700">{m.descricao}</span>
-              <span className="text-slate-400 ml-2">
-                {m.quantidade}x {formatarMoeda(Number(m.valor_unitario))}
+          <div key={m.id} className="rounded-xl border border-slate-200 px-3.5 py-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <div className="min-w-0">
+                <div className="flex items-center flex-wrap gap-2">
+                  <span className="font-medium text-slate-700 text-sm">{m.descricao}</span>
+                  {m.categoria && (
+                    <span
+                      title='Categoria genérica da peça — agrupa relatórios mesmo com nomes diferentes de loja'
+                      className="inline-block rounded-full bg-violet-100 text-violet-600 px-2 py-0.5 text-[10px] font-semibold"
+                    >
+                      {m.categoria}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {m.quantidade}x {formatarMoeda(Number(m.valor_unitario))}
+                </p>
+              </div>
+              <span className="text-sm font-semibold text-slate-700 shrink-0">
+                {formatarMoeda(Number(m.valor_total))}
               </span>
-              {m.categoria && (
-                <span
-                  title='Categoria genérica da peça — agrupa relatórios mesmo com nomes diferentes de loja'
-                  className="ml-2 inline-block rounded-full bg-violet-100 text-violet-600 px-2 py-0.5 text-[10px] font-medium"
-                >
-                  {m.categoria}
-                </span>
-              )}
             </div>
-            <span className="font-medium text-slate-700">{formatarMoeda(Number(m.valor_total))}</span>
           </div>
         ))}
         <div className="text-right text-xs font-semibold text-slate-700 pt-1">Total: {formatarMoeda(total)}</div>

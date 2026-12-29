@@ -1,5 +1,6 @@
 import type { OrdemServico } from "@/modules/ordemServico/ordemServicoType";
 import { getOSAttachments, buscarAnexoBlob } from "@/modules/attachment/attachmentService";
+import { listarMateriais } from "@/modules/ordemServico/osMaterialService";
 import { baixarArquivo } from "@/lib/baixarArquivo";
 
 import { gerarPdfOrdemServico } from "./osPdf";
@@ -36,10 +37,11 @@ type Params = {
  * arquivo só.
  */
 export async function baixarOrdemServicoCompleta({ os, maquinaNome, tecnicoNome }: Params): Promise<void> {
-  const [pdfBlob, anexos] = await Promise.all([
-    gerarPdfOrdemServico({ os, maquinaNome, tecnicoNome }),
+  const [anexos, materiais] = await Promise.all([
     getOSAttachments(os.id).catch(() => []), // sem anexo (ou erro ao listar) não deve impedir o PDF
+    listarMateriais(os.id).catch(() => []), // idem pros materiais
   ]);
+  const pdfBlob = await gerarPdfOrdemServico({ os, maquinaNome, tecnicoNome, materiais });
 
   const nomeBase = `OS-${os.id}`;
 
@@ -54,14 +56,16 @@ export async function baixarOrdemServicoCompleta({ os, maquinaNome, tecnicoNome 
 
   const pastaAbertura = zip.folder("fotos-abertura")!;
   const pastaFechamento = zip.folder("fotos-execucao")!;
+  const pastaRecibos = zip.folder("recibos-materiais")!;
   const usadosAbertura = new Set<string>();
   const usadosFechamento = new Set<string>();
+  const usadosRecibos = new Set<string>();
 
   const blobsDosAnexos = await Promise.all(anexos.map((anexo) => buscarAnexoBlob(anexo)));
 
   anexos.forEach((anexo, i) => {
-    const pasta = anexo.origem === "OS_FECHAMENTO" ? pastaFechamento : pastaAbertura;
-    const usados = anexo.origem === "OS_FECHAMENTO" ? usadosFechamento : usadosAbertura;
+    const pasta = anexo.origem === "OS_FECHAMENTO" ? pastaFechamento : anexo.origem === "OS_RECIBO" ? pastaRecibos : pastaAbertura;
+    const usados = anexo.origem === "OS_FECHAMENTO" ? usadosFechamento : anexo.origem === "OS_RECIBO" ? usadosRecibos : usadosAbertura;
     pasta.file(nomeUnicoNoZip(anexo.nome_arquivo, usados), blobsDosAnexos[i]);
   });
 

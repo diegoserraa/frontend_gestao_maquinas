@@ -1,4 +1,5 @@
 import type { OrdemServico } from "@/modules/ordemServico/ordemServicoType";
+import type { OsMaterial } from "@/modules/ordemServico/osMaterialService";
 import {
   estaPausada,
   formatarSegundos,
@@ -110,14 +111,122 @@ function blocoDeTexto(doc: Doc, y: number, titulo: string, subtitulo: string, te
   return y + 11 + linhas.length * 4.2;
 }
 
+const ALTURA_PAGINA = 297;
+const RODAPE_SEGURO = 20; // espaço reservado pro "Página X de Y" no fim de cada página
+
+/** Garante que sobra espaço pra próxima linha; se não sobrar, começa página nova. */
+function garantirEspaco(doc: Doc, y: number, altura: number): number {
+  if (y + altura > ALTURA_PAGINA - RODAPE_SEGURO) {
+    doc.addPage();
+    return MARGEM + 6;
+  }
+  return y;
+}
+
+/** Tabela "Materiais Utilizados" — item, categoria, quantidade, valor unitário e
+ * total, com total geral ao final. Só é chamada quando existe pelo menos 1 item. */
+function tabelaMateriais(doc: Doc, yInicial: number, materiais: OsMaterial[]): number {
+  let y = garantirEspaco(doc, yInicial, 20);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(...COR_TEXTO);
+  doc.text("Materiais Utilizados", MARGEM, y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COR_APOIO);
+  doc.text("Peças/itens registrados ao finalizar (leitura de recibo ou manual)", MARGEM, y + 4.5);
+  y += 11;
+
+  const colunas = [
+    { titulo: "ITEM", largura: 68 },
+    { titulo: "CATEGORIA", largura: 32 },
+    { titulo: "QTD", largura: 18 },
+    { titulo: "VALOR UNIT.", largura: 28 },
+    { titulo: "TOTAL", largura: LARGURA_UTIL - 68 - 32 - 18 - 28 },
+  ];
+
+  function cabecalhoTabela(yy: number): number {
+    doc.setFillColor(248, 250, 252); // slate-50
+    doc.rect(MARGEM, yy - 4.5, LARGURA_UTIL, 7, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(...COR_APOIO);
+    let xCab = MARGEM + 2;
+    colunas.forEach((col) => {
+      doc.text(col.titulo, xCab, yy);
+      xCab += col.largura;
+    });
+    return yy + 7;
+  }
+
+  y = cabecalhoTabela(y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+
+  let somaTotal = 0;
+  materiais.forEach((m, i) => {
+    y = garantirEspaco(doc, y, 7);
+    if (y === MARGEM + 6) y = cabecalhoTabela(y); // começou página nova — repete o cabeçalho
+
+    if (i % 2 === 1) {
+      doc.setFillColor(252, 252, 253);
+      doc.rect(MARGEM, y - 4.5, LARGURA_UTIL, 7, "F");
+    }
+
+    const valorTotal = Number(m.valor_total);
+    somaTotal += valorTotal;
+
+    let xLinha = MARGEM + 2;
+    doc.setTextColor(...COR_TEXTO);
+    doc.text(doc.splitTextToSize(m.descricao, colunas[0].largura - 3)[0] as string, xLinha, y);
+    xLinha += colunas[0].largura;
+
+    doc.setTextColor(...COR_APOIO);
+    doc.text(m.categoria ?? "-", xLinha, y);
+    xLinha += colunas[1].largura;
+
+    doc.setTextColor(...COR_TEXTO);
+    doc.text(String(m.quantidade), xLinha, y);
+    xLinha += colunas[2].largura;
+
+    doc.text(Number(m.valor_unitario).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), xLinha, y);
+    xLinha += colunas[3].largura;
+
+    doc.setFont("helvetica", "bold");
+    doc.text(valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), xLinha, y);
+    doc.setFont("helvetica", "normal");
+
+    y += 7;
+  });
+
+  y = garantirEspaco(doc, y, 10);
+  doc.setDrawColor(...COR_LINHA);
+  doc.line(MARGEM, y - 3, MARGEM + LARGURA_UTIL, y - 3);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(...COR_TEXTO);
+  doc.text(
+    `Total em materiais: ${somaTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`,
+    MARGEM + LARGURA_UTIL,
+    y + 2,
+    { align: "right" }
+  );
+
+  return y + 10;
+}
+
 export type DadosPdfOrdemServico = {
   os: OrdemServico;
   maquinaNome?: string;
   tecnicoNome?: string;
+  materiais?: OsMaterial[];
 };
 
 /** Monta o PDF da O.S. e devolve o arquivo. jsPDF só é carregado quando alguém baixa. */
-export async function gerarPdfOrdemServico({ os, maquinaNome, tecnicoNome }: DadosPdfOrdemServico): Promise<Blob> {
+export async function gerarPdfOrdemServico({ os, maquinaNome, tecnicoNome, materiais = [] }: DadosPdfOrdemServico): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
 
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
@@ -220,9 +329,13 @@ export async function gerarPdfOrdemServico({ os, maquinaNome, tecnicoNome }: Dad
 
   const statusUpper = String(os.status ?? "").toUpperCase();
   if (statusUpper === "CANCELADA") {
-    blocoDeTexto(doc, y, "Motivo do Cancelamento", "Justificativa registrada pelo gestor", os.motivo_cancelamento ?? "");
+    y = blocoDeTexto(doc, y, "Motivo do Cancelamento", "Justificativa registrada pelo gestor", os.motivo_cancelamento ?? "");
   } else {
-    blocoDeTexto(doc, y, "Resolução Aplicada", "Informações registradas pelo técnico", os.resolucao ?? "Ainda não finalizada.");
+    y = blocoDeTexto(doc, y, "Resolução Aplicada", "Informações registradas pelo técnico", os.resolucao ?? "Ainda não finalizada.");
+  }
+
+  if (materiais.length > 0) {
+    tabelaMateriais(doc, y + 8, materiais);
   }
 
   const totalPaginas = doc.getNumberOfPages();
