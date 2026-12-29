@@ -51,6 +51,14 @@ export function OSMateriais({ osId }: Props) {
               <span className="text-slate-400 ml-2">
                 {m.quantidade}x {formatarMoeda(Number(m.valor_unitario))}
               </span>
+              {m.categoria && (
+                <span
+                  title='Categoria genérica da peça — agrupa relatórios mesmo com nomes diferentes de loja'
+                  className="ml-2 inline-block rounded-full bg-violet-100 text-violet-600 px-2 py-0.5 text-[10px] font-medium"
+                >
+                  {m.categoria}
+                </span>
+              )}
             </div>
             <span className="font-medium text-slate-700">{formatarMoeda(Number(m.valor_total))}</span>
           </div>

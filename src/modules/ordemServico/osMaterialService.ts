@@ -7,6 +7,7 @@ export type OsMaterial = {
   quantidade: number;
   valor_unitario: number;
   valor_total: number;
+  categoria: string | null;
   origem: "manual" | "ia";
   criado_em: string;
 };
@@ -15,6 +16,7 @@ export type RascunhoReciboItem = {
   descricao: string;
   quantidade: number;
   valor_unitario: number;
+  categoria?: string | null;
 };
 
 export type RascunhoRecibo = {
