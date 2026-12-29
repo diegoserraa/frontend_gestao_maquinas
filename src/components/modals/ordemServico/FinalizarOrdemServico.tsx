@@ -24,7 +24,14 @@ import {
 import { getPartners } from "@/modules/partner/partnerService";
 import { notify } from "@/lib/notify";
 import type { Partner } from "@/modules/partner/partnerTypes";
-import { Loader2, Search, Building2, X as XIcon } from "lucide-react";
+import { Loader2, Search, Building2, X as XIcon, Camera, Plus, Trash2 } from "lucide-react";
+import {
+  listarMateriais,
+  extrairRecibo,
+  confirmarMateriais,
+  type OsMaterial,
+  type RascunhoReciboItem,
+} from "@/modules/ordemServico/osMaterialService";
 
 type Props = {
   open: boolean;
@@ -109,6 +116,15 @@ export function FinalizarOrdemServicoModal({
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [valorParceiro, setValorParceiro] = useState("");
 
+  // ── Materiais (peças/itens — lidos de recibo por I.A. ou digitados) ────
+  // só persiste de fato quando o técnico clica em "Finalizar" (mesmo
+  // espírito dos anexos novos: fica em memória até o submit do modal)
+  const [materiaisExistentes, setMateriaisExistentes] = useState<OsMaterial[]>([]);
+  const [materiaisPendentes, setMateriaisPendentes] = useState<RascunhoReciboItem[]>([]);
+  const [origemMateriais, setOrigemMateriais] = useState<"manual" | "ia">("manual");
+  const [lendoRecibo, setLendoRecibo] = useState(false);
+  const [valorAjustadoManualmente, setValorAjustadoManualmente] = useState(false);
+
   const fetchAttachments = useCallback(async () => {
     if (!osId) return;
     setLoadingAttachments(true);
@@ -122,6 +138,15 @@ export function FinalizarOrdemServicoModal({
       notify.error(err instanceof Error ? err.message : "Erro ao carregar os anexos");
     } finally {
       setLoadingAttachments(false);
+    }
+  }, [osId]);
+
+  const fetchMateriais = useCallback(async () => {
+    if (!osId) return;
+    try {
+      setMateriaisExistentes(await listarMateriais(osId));
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Erro ao carregar os materiais");
     }
   }, [osId]);
 
@@ -140,6 +165,7 @@ export function FinalizarOrdemServicoModal({
   useEffect(() => {
     if (open) {
       fetchAttachments();
+      fetchMateriais();
       if (isExterno) fetchPartners();
     } else {
       setResolucao("");
@@ -150,8 +176,11 @@ export function FinalizarOrdemServicoModal({
       setSelectedPartner(null);
       setPartnerSearch("");
       setValorParceiro("");
+      setMateriaisPendentes([]);
+      setOrigemMateriais("manual");
+      setValorAjustadoManualmente(false);
     }
-  }, [open, isExterno, fetchAttachments, fetchPartners]);
+  }, [open, isExterno, fetchAttachments, fetchMateriais, fetchPartners]);
 
   function handleRemoveExisting(id: number) {
     setRemovedIds((prev) => [...prev, id]);
@@ -162,7 +191,60 @@ export function FinalizarOrdemServicoModal({
   }
 
   function handleValorChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setValorAjustadoManualmente(true);
     setValorGasto(applyMask(e.target.value));
+  }
+
+  // soma automática: materiais já salvos + o que está no rascunho — só
+  // sobrescreve o campo se o técnico ainda não mexeu nele à mão (se mexeu,
+  // respeita a escolha dele e não some por cima)
+  useEffect(() => {
+    if (valorAjustadoManualmente) return;
+    const totalExistente = materiaisExistentes.reduce((acc, m) => acc + Number(m.valor_total), 0);
+    const totalPendente = materiaisPendentes.reduce((acc, i) => acc + i.quantidade * i.valor_unitario, 0);
+    const total = totalExistente + totalPendente;
+    if (total > 0) {
+      setValorGasto(total.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    }
+  }, [materiaisExistentes, materiaisPendentes, valorAjustadoManualmente]);
+
+  async function handleFotoRecibo(e: React.ChangeEvent<HTMLInputElement>) {
+    const foto = e.target.files?.[0];
+    e.target.value = "";
+    if (!foto) return;
+
+    setLendoRecibo(true);
+    try {
+      const resultado = await extrairRecibo(osId, foto);
+      setMateriaisPendentes((atual) => [...atual, ...resultado.itens]);
+      setOrigemMateriais("ia");
+      notify.success(
+        resultado.loja ? `Recibo da ${resultado.loja} lido — confira os itens` : "Recibo lido — confira os itens"
+      );
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Não foi possível ler o recibo");
+    } finally {
+      setLendoRecibo(false);
+    }
+  }
+
+  function adicionarMaterialManual() {
+    setMateriaisPendentes((atual) => [...atual, { descricao: "", quantidade: 1, valor_unitario: 0 }]);
+  }
+
+  function atualizarMaterialPendente(idx: number, campo: keyof RascunhoReciboItem, valor: string) {
+    setMateriaisPendentes((atual) => {
+      const copia = [...atual];
+      copia[idx] = {
+        ...copia[idx],
+        [campo]: campo === "descricao" ? valor : Number(valor.replace(",", ".")) || 0,
+      };
+      return copia;
+    });
+  }
+
+  function removerMaterialPendente(idx: number) {
+    setMateriaisPendentes((atual) => atual.filter((_, i) => i !== idx));
   }
 
   function handleValorParceiroChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -229,6 +311,15 @@ export function FinalizarOrdemServicoModal({
         );
       }
 
+      if (materiaisPendentes.length > 0) {
+        if (materiaisPendentes.some((i) => !i.descricao.trim())) {
+          notify.error("Preencha a descrição de todos os materiais antes de finalizar");
+          setLoading(false);
+          return;
+        }
+        await confirmarMateriais(osId, materiaisPendentes, origemMateriais);
+      }
+
       await onConfirm(resolucao, valorGastoParsed, parceiroPayload);
 
       setResolucao("");
@@ -237,6 +328,9 @@ export function FinalizarOrdemServicoModal({
       setSelectedPartner(null);
       setNewFiles([]);
       setRemovedIds([]);
+      setMateriaisPendentes([]);
+      setOrigemMateriais("manual");
+      setValorAjustadoManualmente(false);
       onClose();
     } catch (err) {
       notify.error(err instanceof Error ? err.message : "Erro ao finalizar a O.S.");
@@ -282,12 +376,18 @@ export function FinalizarOrdemServicoModal({
 
         <Tabs defaultValue="dados" className="flex flex-col flex-1 overflow-hidden">
           <div className="px-4 sm:px-6">
-            <TabsList className="grid w-full grid-cols-2 bg-slate-100 p-1 rounded-xl h-10">
+            <TabsList className="grid w-full grid-cols-3 bg-slate-100 p-1 rounded-xl h-10">
               <TabsTrigger
                 value="dados"
                 className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
               >
                 Dados
+              </TabsTrigger>
+              <TabsTrigger
+                value="materiais"
+                className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
+              >
+                Materiais{materiaisExistentes.length + materiaisPendentes.length > 0 ? ` (${materiaisExistentes.length + materiaisPendentes.length})` : ""}
               </TabsTrigger>
               <TabsTrigger
                 value="anexos"
@@ -467,6 +567,77 @@ export function FinalizarOrdemServicoModal({
               <p className="text-xs text-slate-400">
                 Usado nos relatórios de custo por máquina{isExterno ? " e por parceiro" : ""}.
               </p>
+            </div>
+          </TabsContent>
+
+          {/* TAB MATERIAIS */}
+          <TabsContent
+            value="materiais"
+            forceMount
+            className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 mt-4 data-[state=inactive]:hidden"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500">
+                  Tire uma foto do recibo de compra — a I.A. lê os itens pra você conferir antes de salvar.
+                </p>
+                <label className="shrink-0 flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 cursor-pointer">
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={handleFotoRecibo} disabled={lendoRecibo} />
+                  {lendoRecibo ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
+                  {lendoRecibo ? "Lendo recibo..." : "Ler recibo com I.A."}
+                </label>
+              </div>
+
+              {materiaisExistentes.length > 0 && (
+                <div className="space-y-1.5">
+                  {materiaisExistentes.map((m) => (
+                    <div key={m.id} className="flex items-center justify-between text-xs border border-slate-100 rounded-lg px-3 py-2 bg-slate-50">
+                      <span className="text-slate-600">{m.descricao} <span className="text-slate-400">({m.quantidade}x)</span></span>
+                      <span className="font-medium text-slate-600">
+                        {Number(m.valor_total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {materiaisPendentes.map((item, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_55px_85px_auto] gap-2 items-center">
+                  <input
+                    value={item.descricao}
+                    onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
+                    placeholder="Descrição"
+                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                  />
+                  <input
+                    value={item.quantidade}
+                    onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
+                    placeholder="Qtd"
+                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                  />
+                  <input
+                    value={item.valor_unitario}
+                    onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
+                    placeholder="Valor"
+                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                  />
+                  <button type="button" onClick={() => removerMaterialPendente(idx)} className="text-slate-300 hover:text-red-500">
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={adicionarMaterialManual}
+                className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+              >
+                <Plus size={13} /> Adicionar item manualmente
+              </button>
+
+              {materiaisExistentes.length === 0 && materiaisPendentes.length === 0 && (
+                <p className="text-xs text-slate-400">Nenhum material registrado ainda — opcional.</p>
+              )}
             </div>
           </TabsContent>
 

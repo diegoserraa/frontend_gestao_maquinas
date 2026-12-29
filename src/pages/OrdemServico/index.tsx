@@ -385,7 +385,7 @@ export default function OrdemServicoDetails() {
       </div>
 
       <div className="print:hidden border-t border-slate-100">
-        <OSMateriais os={os} userRole={userRole} userId={userId} />
+        <OSMateriais osId={os.id} />
       </div>
     </div>
   </div>
