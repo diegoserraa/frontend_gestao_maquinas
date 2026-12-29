@@ -575,42 +575,65 @@ export function FinalizarOrdemServicoModal({
                 )}
 
                 {materiaisPendentes.map((item, idx) => (
-                  <div key={idx} className="rounded-lg border border-slate-200 p-2.5 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        value={item.descricao}
-                        onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
-                        placeholder="Descrição (como está no recibo)"
-                        className="flex-1 min-w-0 text-sm rounded-lg border border-slate-200 px-2.5 py-2"
-                      />
-                      <button type="button" onClick={() => removerMaterialPendente(idx)} className="text-slate-300 hover:text-red-500 shrink-0">
+                  <div key={idx} className="rounded-xl border border-slate-200 p-3 space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                          Item
+                        </label>
+                        <input
+                          value={item.descricao}
+                          onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
+                          placeholder="Como está no recibo"
+                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removerMaterialPendente(idx)}
+                        className="mt-5 text-slate-300 hover:text-red-500 shrink-0"
+                      >
                         <Trash2 size={15} />
                       </button>
                     </div>
-                    <div className="grid grid-cols-[1fr_55px_85px] gap-2">
-                      <div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="col-span-2 sm:col-span-1 space-y-1">
+                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                          Categoria
+                        </label>
                         <input
                           value={item.categoria ?? ""}
                           onChange={(e) => atualizarMaterialPendente(idx, "categoria", e.target.value)}
-                          placeholder="Categoria (ex: correia)"
+                          placeholder="ex: correia"
                           title='Tipo genérico da peça (ex.: "correia", "rolamento") — usado pra agrupar relatórios mesmo quando a descrição do recibo muda de loja pra loja.'
-                          className="w-full text-xs rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-500"
+                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2 text-violet-700 bg-violet-50/60"
                         />
                       </div>
-                      <input
-                        value={item.quantidade}
-                        onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
-                        placeholder="Qtd"
-                        title="Quantidade comprada/usada"
-                        className="text-xs rounded-lg border border-slate-200 px-2.5 py-1.5"
-                      />
-                      <input
-                        value={item.valor_unitario}
-                        onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
-                        placeholder="Valor unit."
-                        title="Valor unitário em reais"
-                        className="text-xs rounded-lg border border-slate-200 px-2.5 py-1.5"
-                      />
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                          Qtd
+                        </label>
+                        <input
+                          value={item.quantidade}
+                          onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
+                          placeholder="1"
+                          title="Quantidade comprada/usada"
+                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                          Valor unit.
+                        </label>
+                        <input
+                          value={item.valor_unitario}
+                          onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
+                          placeholder="0,00"
+                          title="Valor unitário em reais"
+                          className="w-full text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                        />
+                      </div>
                     </div>
                   </div>
                 ))}
