@@ -36,6 +36,7 @@ import { useNavigate } from "react-router-dom";
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { OrdensDoStatusModal, type FiltroDoCard } from "./OrdensDoStatusModal";
 import { MateriaisDetalheModal } from "./MateriaisDetalheModal";
+import { CustoTerceirizadoModal } from "./CustoTerceirizadoModal";
 
 import {
   KpiCardDupla,
@@ -154,6 +155,7 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
 
   const [cardAberto, setCardAberto] = useState<{ titulo: string; filtro: FiltroDoCard } | null>(null);
   const [materiaisAberto, setMateriaisAberto] = useState(false);
+  const [terceirizadoAberto, setTerceirizadoAberto] = useState(false);
 
   if (erro) return <DashboardErrorState onRetry={refetch} />;
   if (loading || !kpis) return <DashboardSkeleton />;
@@ -735,15 +737,12 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
                 <button
                   type="button"
                   onClick={() => setMateriaisAberto(true)}
-                  className="group -mx-1.5 -my-0.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 transition hover:bg-indigo-50"
+                  className="group -mx-1.5 -my-0.5 flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 transition hover:bg-indigo-50"
                 >
                   <Boxes size={13} className="text-indigo-500" />
                   Material <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.material)}</span>
                   <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
-                  <ChevronRight
-                    size={13}
-                    className="-translate-x-1 text-indigo-400 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100"
-                  />
+                  <ChevronRight size={13} className="text-indigo-300 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5 text-slate-600">
@@ -752,11 +751,16 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
                   <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <button
+                type="button"
+                onClick={() => setTerceirizadoAberto(true)}
+                className="group -mx-1.5 -my-0.5 flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 transition hover:bg-sky-50"
+              >
                 <HardHat size={13} className="text-sky-400" />
                 Terceirizado <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.terceirizado)}</span>
                 <span className="text-slate-400">({proporcaoCustos.pctB}%)</span>
-              </span>
+                <ChevronRight size={13} className="text-sky-300 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-500" />
+              </button>
             </div>
           </div>
 
@@ -841,6 +845,12 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
         aberto={materiaisAberto}
         onClose={() => setMateriaisAberto(false)}
         materiais={materiais}
+      />
+
+      <CustoTerceirizadoModal
+        aberto={terceirizadoAberto}
+        onClose={() => setTerceirizadoAberto(false)}
+        custos={custos}
       />
     </div>
   );

@@ -24,8 +24,6 @@ import type { MateriaisGestor } from "../dashboardGestor/DashboardGestorTypes";
 import { RelatorioErro, RelatorioVazio } from "./RelatorioEstados";
 import { getRelatorioMateriais } from "./materiaisRelatorioService";
 
-const MEDALHA = ["🥇", "🥈", "🥉"];
-
 function RelatorioMateriaisSkeleton() {
   return (
     <div className="space-y-4">
@@ -222,7 +220,7 @@ export function RelatorioMateriais() {
                       const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
                       return (
                         <TableRow key={m.maquina_id} className="hover:bg-slate-50/60">
-                          <TableCell className="text-xs text-slate-400">{MEDALHA[idx] ?? idx + 1}</TableCell>
+                          <TableCell className="text-xs text-slate-400 tabular-nums">{idx + 1}</TableCell>
                           <TableCell className="text-xs font-semibold text-slate-700 max-w-[220px] truncate">{m.maquina_nome}</TableCell>
                           <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(m.total_itens)}</TableCell>
                           <TableCell className="text-xs text-slate-400 text-right tabular-nums">{pctDoTotal}%</TableCell>

@@ -33,6 +33,7 @@ import {
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { OrdensDoStatusModal, type FiltroDoCard } from "./OrdensDoStatusModal";
 import { MateriaisDetalheModal } from "./MateriaisDetalheModal";
+import { CustoTerceirizadoModal } from "./CustoTerceirizadoModal";
 import {
   KpiCardDupla,
   DashboardSkeleton,
@@ -168,6 +169,7 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
   const [scannerAberto, setScannerAberto] = useState(false);
   const [cardAberto, setCardAberto] = useState<{ titulo: string; filtro: FiltroDoCard } | null>(null);
   const [materiaisAberto, setMateriaisAberto] = useState(false);
+  const [terceirizadoAberto, setTerceirizadoAberto] = useState(false);
   const navigate = useNavigate();
 
   if (erro) return <DashboardErrorState onRetry={refetch} />;
@@ -636,7 +638,7 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
                 <button
                   type="button"
                   onClick={() => setMateriaisAberto(true)}
-                  className="-mx-1.5 -my-0.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 active:bg-indigo-50"
+                  className="-mx-1.5 -my-0.5 flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 active:bg-indigo-50"
                 >
                   <Boxes size={12} className="text-indigo-500 shrink-0" />
                   Material <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.material)}</span>
@@ -650,11 +652,16 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
                   <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <button
+                type="button"
+                onClick={() => setTerceirizadoAberto(true)}
+                className="-mx-1.5 -my-0.5 flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 active:bg-sky-50"
+              >
                 <HardHat size={12} className="text-sky-400 shrink-0" />
                 Terceirizado <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.terceirizado)}</span>
                 <span className="text-slate-400">({proporcaoCustos.pctB}%)</span>
-              </span>
+                <ChevronRight size={12} className="text-sky-400 shrink-0" />
+              </button>
             </div>
           </div>
 
@@ -717,6 +724,12 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
         aberto={materiaisAberto}
         onClose={() => setMateriaisAberto(false)}
         materiais={materiais}
+      />
+
+      <CustoTerceirizadoModal
+        aberto={terceirizadoAberto}
+        onClose={() => setTerceirizadoAberto(false)}
+        custos={custos}
       />
     </div>
   );

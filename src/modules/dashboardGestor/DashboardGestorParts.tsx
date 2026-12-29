@@ -612,6 +612,49 @@ export function IndicadorPulsante({
   );
 }
 
+// ── linha de ranking (categoria/máquina) ──────────────────
+//
+// Barra proporcional atrás do texto, sem numeração/medalha — a ordem da
+// lista (já vem ordenada por valor) e o tamanho da barra comunicam o
+// rank sozinhos. Reaproveitada em qualquer lugar que ranqueie algo por
+// valor (materiais por categoria/máquina, terceirizado por máquina).
+
+const LINHA_RANKING_CORES = {
+  violeta: "bg-violet-50 group-hover:bg-violet-100",
+  sky: "bg-sky-50 group-hover:bg-sky-100",
+};
+
+export function LinhaRanking({
+  label,
+  valor,
+  pctDoTotal,
+  max,
+  cor = "violeta",
+}: {
+  label: string;
+  valor: number;
+  pctDoTotal: number;
+  max: number;
+  cor?: keyof typeof LINHA_RANKING_CORES;
+}) {
+  const pct = (valor / max) * 100;
+  return (
+    <div className="relative rounded-lg overflow-hidden group">
+      <div
+        className={`absolute inset-y-0 left-0 transition-all duration-300 ${LINHA_RANKING_CORES[cor]}`}
+        style={{ width: `${pct}%` }}
+      />
+      <div className="relative flex items-center justify-between gap-2 py-1.5 px-2 text-sm">
+        <span className="text-slate-700 truncate capitalize">{label}</span>
+        <span className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[10px] text-slate-400 tabular-nums">{pctDoTotal}%</span>
+          <span className="font-semibold text-slate-800 tabular-nums">{formatCurrency(valor)}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 // ── estado vazio de gráfico ───────────────────────────────
 
 export function ChartEmptyState({

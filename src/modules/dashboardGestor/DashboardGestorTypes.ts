@@ -104,6 +104,8 @@ export interface CustoTipoManutencao {
 
 export interface CustoEvolucaoPonto {
   mes: string; // "2026-07"
+  material: string;
+  terceirizado: string;
   total: string;
 }
 
