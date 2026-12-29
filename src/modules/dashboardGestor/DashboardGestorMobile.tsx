@@ -34,6 +34,7 @@ import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { OrdensDoStatusModal, type FiltroDoCard } from "./OrdensDoStatusModal";
 import { MateriaisDetalheModal } from "./MateriaisDetalheModal";
 import { CustoTerceirizadoModal } from "./CustoTerceirizadoModal";
+import { TopOSModal } from "./TopOSModal";
 import {
   KpiCardDupla,
   DashboardSkeleton,
@@ -170,6 +171,7 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
   const [cardAberto, setCardAberto] = useState<{ titulo: string; filtro: FiltroDoCard } | null>(null);
   const [materiaisAberto, setMateriaisAberto] = useState(false);
   const [terceirizadoAberto, setTerceirizadoAberto] = useState(false);
+  const [topOSAberto, setTopOSAberto] = useState(false);
   const navigate = useNavigate();
 
   if (erro) return <DashboardErrorState onRetry={refetch} />;
@@ -614,19 +616,29 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
         <CollapsibleSection title="Custos de Manutenção" borderClass="border-t-indigo-400">
           {/* HERO — total em destaque + tendência vs mês anterior */}
           <div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
-              {tendenciaCustos && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tendenciaCustos.classe}`}>
-                  <IconeTendencia size={10} />
-                  {tendenciaCustos.texto}
-                </span>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setTopOSAberto(true)}
+              className="-mx-1.5 -mt-1 flex w-full cursor-pointer flex-col items-start rounded-lg px-1.5 pt-1 text-left active:bg-slate-50"
+            >
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
+                {tendenciaCustos && (
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tendenciaCustos.classe}`}>
+                    <IconeTendencia size={10} />
+                    {tendenciaCustos.texto}
+                  </span>
+                )}
+              </div>
 
-            <p className="text-2xl font-bold text-indigo-700 tabular-nums leading-tight">
-              {formatCurrency(custos.resumo.total)}
-            </p>
+              <span className="flex items-center gap-1.5">
+                <p className="text-2xl font-bold text-indigo-700 tabular-nums leading-tight">
+                  {formatCurrency(custos.resumo.total)}
+                </p>
+                <ChevronRight size={14} className="text-indigo-300" />
+              </span>
+              <span className="text-[10px] text-slate-400">Ver O.S. que mais custaram</span>
+            </button>
 
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 flex">
               <div className="h-full bg-indigo-500" style={{ width: `${proporcaoCustos.pctA}%` }} />
@@ -730,6 +742,12 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
         aberto={terceirizadoAberto}
         onClose={() => setTerceirizadoAberto(false)}
         custos={custos}
+      />
+
+      <TopOSModal
+        aberto={topOSAberto}
+        onClose={() => setTopOSAberto(false)}
+        itens={custos?.topOS ?? []}
       />
     </div>
   );

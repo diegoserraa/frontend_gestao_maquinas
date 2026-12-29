@@ -109,11 +109,23 @@ export interface CustoEvolucaoPonto {
   total: string;
 }
 
+export interface CustoOSItem {
+  id: number;
+  maquina_nome: string;
+  tipo_manutencao: string;
+  descricao?: string | null;
+  data_resolucao: string;
+  material: string;
+  terceirizado: string;
+  total: string;
+}
+
 export interface CustosGestor {
   resumo: CustoResumo;
   maquinas: CustoMaquina[];
   tipos_manutencao: CustoTipoManutencao[];
   evolucao: CustoEvolucaoPonto[];
+  topOS: CustoOSItem[];
 }
 
 export interface MateriaisResumo {
