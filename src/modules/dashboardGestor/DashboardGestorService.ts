@@ -8,6 +8,7 @@ import type {
   CustosGestor,
   PreventivasVencidas,
   ResumoParadas,
+  MateriaisGestor,
 } from "./DashboardGestorTypes";
 
 import type { OrdemServicoResumo } from "@/modules/dashboardGestor/OrdemServicoCard";
@@ -142,6 +143,18 @@ export function getCustos(
 ): Promise<CustosGestor> {
   return fetchJson<CustosGestor>(
     `/dashboard/gestor/custos${buildQuery(
+      dataInicio,
+      dataFim
+    )}`
+  );
+}
+
+export function getMateriais(
+  dataInicio?: string,
+  dataFim?: string
+): Promise<MateriaisGestor> {
+  return fetchJson<MateriaisGestor>(
+    `/dashboard/gestor/materiais${buildQuery(
       dataInicio,
       dataFim
     )}`

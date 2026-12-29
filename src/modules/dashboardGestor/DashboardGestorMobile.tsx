@@ -27,6 +27,8 @@ import {
   Minus,
   OctagonPause,
   Eye,
+  Receipt,
+  Tag,
 } from "lucide-react";
 
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
@@ -160,6 +162,7 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
     rankingTecnicos,
     custos,
     resumoParadas,
+    materiais,
     refetch,
   } = useDashboardGestor(periodo.dataInicio, periodo.dataFim);
   const [scannerAberto, setScannerAberto] = useState(false);
@@ -225,6 +228,17 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
     : { pctA: 0, pctB: 0 };
   const maxCustoMaquina = Math.max(...(custos?.maquinas ?? []).map((m) => toNumber(m.total)), 1);
   const IconeTendencia = tendenciaCustos?.direcao === "alta" ? TrendingUp : tendenciaCustos?.direcao === "baixa" ? TrendingDown : Minus;
+
+  // ── MATERIAIS — dados derivados (mesma conta do Desktop) ──
+  const materiaisEvolucaoData = (materiais?.evolucaoMensal ?? []).map((p) => ({
+    label: formatMesCurto(p.mes),
+    total: toNumber(p.total_gasto),
+  }));
+  const materiaisWidth = chartScrollWidth(materiaisEvolucaoData.length, 56, 280);
+  const tendenciaMateriais = materiais ? calcularTendenciaCustos(materiaisEvolucaoData) : null;
+  const IconeTendenciaMateriais =
+    tendenciaMateriais?.direcao === "alta" ? TrendingUp : tendenciaMateriais?.direcao === "baixa" ? TrendingDown : Minus;
+  const maxMaterialCategoria = Math.max(...(materiais?.porCategoria ?? []).map((c) => toNumber(c.total_gasto)), 1);
 
   return (
     <div className="space-y-4 overflow-x-hidden">
@@ -683,6 +697,83 @@ export function DashboardGestorMobile({ periodo, onPeriodoChange }: Props) {
                       </div>
                     );
                   })}
+              </div>
+            </div>
+          )}
+        </CollapsibleSection>
+      )}
+
+      {/* MATERIAIS — violeta, mesmo padrão do Desktop */}
+      {materiais && (
+        <CollapsibleSection title="Materiais Utilizados" borderClass="border-t-violet-400">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
+              {tendenciaMateriais && (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tendenciaMateriais.classe}`}>
+                  <IconeTendenciaMateriais size={10} />
+                  {tendenciaMateriais.texto}
+                </span>
+              )}
+            </div>
+
+            <p className="text-2xl font-bold text-violet-700 tabular-nums leading-tight">
+              {formatCurrency(materiais.resumo.total_gasto)}
+            </p>
+
+            <div className="mt-2 flex flex-col gap-1 text-xs">
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <Receipt size={12} className="text-violet-500 shrink-0" />
+                Itens lançados <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_itens)}</span>
+              </span>
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <Wrench size={12} className="text-violet-400 shrink-0" />
+                O.S. com materiais <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_os)}</span>
+              </span>
+            </div>
+          </div>
+
+          {materiaisEvolucaoData.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-slate-100">
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Evolução mensal</p>
+              <div className="chart-scroll overflow-x-auto">
+                <div style={{ minWidth: materiaisWidth }}>
+                  <ResponsiveContainer width="100%" height={140}>
+                    <BarChart data={materiaisEvolucaoData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }} accessibilityLayer={false}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={24} />
+                      <Tooltip
+                        formatter={(value) => formatCurrency(Number(value))}
+                        contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 12 }}
+                        cursor={{ fill: "#f8fafc" }}
+                      />
+                      <Bar dataKey="total" name="Gasto" fill={CHART_COLORS.violeta} radius={[4, 4, 0, 0]} barSize={20} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {materiais.porCategoria.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-slate-100">
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-1">
+                <Tag size={10} /> Gasto por categoria
+              </p>
+              <div className="space-y-1 max-h-[150px] overflow-y-auto pr-1">
+                {materiais.porCategoria.slice(0, 5).map((c) => {
+                  const pct = (toNumber(c.total_gasto) / maxMaterialCategoria) * 100;
+                  return (
+                    <div key={c.categoria} className="relative rounded-lg overflow-hidden">
+                      <div className="absolute inset-y-0 left-0 bg-violet-50" style={{ width: `${pct}%` }} />
+                      <div className="relative flex items-center justify-between py-1.5 px-2 text-xs">
+                        <span className="text-slate-700 truncate capitalize">{c.categoria}</span>
+                        <span className="font-semibold text-slate-800 tabular-nums shrink-0 pl-2">{formatCurrency(c.total_gasto)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

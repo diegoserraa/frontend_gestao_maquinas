@@ -9,6 +9,7 @@ import {
   getRankingTecnicos,
   getCustos,
   getResumoParadas,
+  getMateriais,
 } from "../modules/dashboardGestor/DashboardGestorService";
 
 import type {
@@ -20,6 +21,7 @@ import type {
   RankingTecnicoItem,
   CustosGestor,
   ResumoParadas,
+  MateriaisGestor,
 } from "../modules/dashboardGestor/DashboardGestorTypes";
 
 
@@ -65,6 +67,10 @@ export function useDashboardGestor(
     useState<ResumoParadas | null>(null);
 
 
+  const [materiais, setMateriais] =
+    useState<MateriaisGestor | null>(null);
+
+
 
   const carregar = useCallback(async () => {
 
@@ -82,7 +88,8 @@ export function useDashboardGestor(
         mv,
         rt,
         c,
-        rp
+        rp,
+        mt
       ] = await Promise.all([
 
         getKpis(
@@ -119,6 +126,11 @@ export function useDashboardGestor(
 
         getResumoParadas(),
 
+        getMateriais(
+          dataInicio,
+          dataFim
+        ),
+
       ]);
 
 
@@ -152,6 +164,10 @@ export function useDashboardGestor(
 
       setResumoParadas(
         rp ?? null
+      );
+
+      setMateriais(
+        mt ?? null
       );
 
 
@@ -214,6 +230,8 @@ export function useDashboardGestor(
     custos,
 
     resumoParadas,
+
+    materiais,
 
     refetch: carregar,
 

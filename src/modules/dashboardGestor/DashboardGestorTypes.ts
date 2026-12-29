@@ -114,6 +114,37 @@ export interface CustosGestor {
   evolucao: CustoEvolucaoPonto[];
 }
 
+export interface MateriaisResumo {
+  total_gasto: string;
+  total_itens: string;
+  total_os: string;
+}
+
+export interface MateriaisPorCategoria {
+  categoria: string;
+  total_gasto: string;
+  total_itens: string;
+}
+
+export interface MateriaisPorMaquina {
+  maquina_id: number;
+  maquina_nome: string;
+  total_gasto: string;
+  total_itens: string;
+}
+
+export interface MateriaisEvolucaoPonto {
+  mes: string; // "2026-12"
+  total_gasto: string;
+}
+
+export interface MateriaisGestor {
+  resumo: MateriaisResumo;
+  porCategoria: MateriaisPorCategoria[];
+  porMaquina: MateriaisPorMaquina[];
+  evolucaoMensal: MateriaisEvolucaoPonto[];
+}
+
 export interface FiltroPeriodo {
   dataInicio: string; // "YYYY-MM-DD"
   dataFim: string; // "YYYY-MM-DD"

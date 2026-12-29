@@ -6,6 +6,7 @@ import {
   ChevronRight,
   OctagonPause,
   UserRound,
+  Package,
 } from "lucide-react";
 
 import { useOpcoesFiltroRelatorio } from "../../hooks/useOpcoesFiltroRelatorio";
@@ -18,6 +19,8 @@ import { RelatorioIndicadoresTable } from "../../modules/relatorios/RelatorioInd
 import { RelatorioProdutividadeTecnicoTable } from "../../modules/relatorios/RelatorioProdutividadeTecnicoTable";
 import { formatarSegundos } from "../../modules/ordemServico/pausaOSLogica";
 
+import { RelatorioMateriais } from "../../modules/relatorios/RelatorioMateriais";
+
 import { FILTROS_VAZIOS } from "../../modules/relatorios/types";
 
 import type {
@@ -27,7 +30,7 @@ import type {
   ProdutividadeTecnicoItem,
 } from "../../modules/relatorios/types";
 
-type TipoRelatorio = "historico-os" | "indicadores" | "produtividade-tecnico";
+type TipoRelatorio = "historico-os" | "indicadores" | "produtividade-tecnico" | "materiais";
 
 const RELATORIOS: {
   id: TipoRelatorio;
@@ -56,6 +59,13 @@ const RELATORIOS: {
     descricao: "Carga atual e atendimento no período",
     icon: UserRound,
     accent: "from-amber-600 to-orange-600",
+  },
+  {
+    id: "materiais",
+    titulo: "Materiais Utilizados",
+    descricao: "Gasto com peças e insumos por categoria e máquina",
+    icon: Package,
+    accent: "from-violet-600 to-fuchsia-600",
   },
 ];
 
@@ -112,7 +122,7 @@ export function RelatorioManutencao() {
         <p className="text-xs md:text-sm text-slate-500">Painel de seleção de relatórios de manutenção</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {RELATORIOS.map((rel) => {
           const Icon = rel.icon;
           const ativo = relatorioAtivo === rel.id;
@@ -225,6 +235,8 @@ export function RelatorioManutencao() {
           nomeArquivoPadrao={NOME_ARQUIVO_PADRAO_TECNICOS}
         />
       )}
+
+      {relatorioAtivo === "materiais" && <RelatorioMateriais />}
     </div>
   );
 }

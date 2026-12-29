@@ -27,6 +27,8 @@ import {
   Minus,
   OctagonPause,
   Eye,
+  Receipt,
+  Tag,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -146,6 +148,7 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
     rankingTecnicos,
     custos,
     resumoParadas,
+    materiais,
     refetch,
   } = useDashboardGestor(periodo.dataInicio, periodo.dataFim);
 
@@ -193,6 +196,17 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
     : { pctA: 0, pctB: 0 };
   const maxCustoMaquina = Math.max(...(custos?.maquinas ?? []).map((m) => toNumber(m.total)), 1);
   const IconeTendencia = tendenciaCustos?.direcao === "alta" ? TrendingUp : tendenciaCustos?.direcao === "baixa" ? TrendingDown : Minus;
+
+  // ── MATERIAIS — dados derivados ───────────────────────────
+  const materiaisEvolucaoData = (materiais?.evolucaoMensal ?? []).map((p) => ({
+    label: formatMesCurto(p.mes),
+    total: toNumber(p.total_gasto),
+  }));
+  const materiaisWidth = chartScrollWidth(materiaisEvolucaoData.length, 70, 320);
+  const tendenciaMateriais = materiais ? calcularTendenciaCustos(materiaisEvolucaoData) : null;
+  const IconeTendenciaMateriais =
+    tendenciaMateriais?.direcao === "alta" ? TrendingUp : tendenciaMateriais?.direcao === "baixa" ? TrendingDown : Minus;
+  const maxMaterialCategoria = Math.max(...(materiais?.porCategoria ?? []).map((c) => toNumber(c.total_gasto)), 1);
 
   // ── PREVENTIVAS VENCIDAS — dados derivados ────────────────
   const preventivasMaquinas = preventivasVencidas?.maquinas ?? [];
@@ -802,6 +816,110 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
                         </div>
                       );
                     })}
+                </div>
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
+      {/* MATERIAIS — violeta, mesma cor da categoria nas O.S., card novo
+          ao lado de Custos (pedido direto do gestor) */}
+      {materiais && (
+        <SectionCard
+          title="Materiais Utilizados"
+          subtitle="Gasto com peças e insumos lançados nas O.S."
+          className="border-t-4 border-t-violet-400"
+        >
+          <div className="mb-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Total no período
+              </span>
+
+              {tendenciaMateriais && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tendenciaMateriais.classe}`}
+                >
+                  <IconeTendenciaMateriais size={11} />
+                  {tendenciaMateriais.texto}
+                </span>
+              )}
+            </div>
+
+            <p className="text-3xl font-bold text-violet-700 tabular-nums leading-tight">
+              {formatCurrency(materiais.resumo.total_gasto)}
+            </p>
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <Receipt size={13} className="text-violet-500" />
+                Itens lançados <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_itens)}</span>
+              </span>
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <Wrench size={13} className="text-violet-400" />
+                O.S. com materiais <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_os)}</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100 pt-4" />
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div className="lg:col-span-3 min-w-0">
+              <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">
+                Evolução mensal
+              </p>
+              {materiaisEvolucaoData.length === 0 ? (
+                <ChartEmptyState />
+              ) : (
+                <div className="chart-scroll overflow-x-auto -mx-1 px-1">
+                  <div style={{ minWidth: materiaisWidth }}>
+                    <ResponsiveContainer width="100%" height={180}>
+                      <BarChart
+                        data={materiaisEvolucaoData}
+                        margin={{ top: 5, right: 10, left: -10, bottom: 0 }}
+                        accessibilityLayer={false}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${v}`} />
+                        <Tooltip
+                          formatter={(value) => formatCurrency(Number(value))}
+                          contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13 }}
+                          cursor={{ fill: "#f8fafc" }}
+                        />
+                        <Bar dataKey="total" name="Gasto" fill={CHART_COLORS.violeta} radius={[4, 4, 0, 0]} barSize={24} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {materiais.porCategoria.length > 0 && (
+              <div className="lg:col-span-2 min-w-0">
+                <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                  <Tag size={11} /> Gasto por categoria
+                </p>
+                <div className="space-y-1 max-h-[180px] overflow-y-auto pr-1">
+                  {materiais.porCategoria.slice(0, 6).map((c) => {
+                    const pct = (toNumber(c.total_gasto) / maxMaterialCategoria) * 100;
+                    return (
+                      <div key={c.categoria} className="relative rounded-lg overflow-hidden group">
+                        <div
+                          className="absolute inset-y-0 left-0 bg-violet-50 transition-all duration-300 group-hover:bg-violet-100"
+                          style={{ width: `${pct}%` }}
+                        />
+                        <div className="relative flex items-center justify-between py-1.5 px-2 text-sm">
+                          <span className="text-slate-700 truncate capitalize">{c.categoria}</span>
+                          <span className="font-semibold text-slate-800 tabular-nums shrink-0 pl-2">
+                            {formatCurrency(c.total_gasto)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
