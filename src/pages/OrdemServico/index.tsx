@@ -19,6 +19,7 @@ import { OSSummaryCards } from "../../modules/ordemServico/ordemServicoDetails/O
 import { OSActions } from "../../modules/ordemServico/ordemServicoDetails/OSActions";
 import { PausaBanner } from "../../modules/ordemServico/ordemServicoDetails/PausaBanner";
 import { OSPhotosGallery } from "../../modules/ordemServico/ordemServicoDetails/OSPhotosGallery";
+import { OSMateriais } from "../../modules/ordemServico/ordemServicoDetails/OSMateriais";
 import { formatDateTime, getStatusStyle } from "../../modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
 import { baixarOrdemServicoCompleta } from "../../modules/ordemServico/ordemServicoDetails/osDownload";
 
@@ -381,6 +382,10 @@ export default function OrdemServicoDetails() {
 
       <div className="print:hidden border-t border-slate-100 bg-slate-50/50">
         <OSPhotosGallery osId={os.id} />
+      </div>
+
+      <div className="print:hidden border-t border-slate-100">
+        <OSMateriais os={os} userRole={userRole} userId={userId} />
       </div>
     </div>
   </div>
