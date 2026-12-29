@@ -200,9 +200,12 @@ export function OSPhotosGallery({ osId }: Props) {
   // quando a O.S. nasceu de um item reprovado na Inspeção, essa é a mesma
   // foto que o técnico anexou lá no checklist — só aparece quando existe
   const anexosInspecao = anexos.filter((a) => a.origem === "INSPECAO_RESPOSTA");
+  // foto do recibo de compra que a I.A. leu — guardada pra comparar com os
+  // itens registrados em "Materiais utilizados"
+  const anexosRecibo = anexos.filter((a) => a.origem === "OS_RECIBO");
 
-  // navegação do modal considera todas as seções juntas, na ordem: inspeção (evidência) -> abertura -> fechamento
-  const previewable = [...anexosInspecao, ...anexosAbertura, ...anexosFechamento].filter((a) => anexoType(a) !== "other");
+  // navegação do modal considera todas as seções juntas, na ordem: inspeção (evidência) -> abertura -> recibos -> fechamento
+  const previewable = [...anexosInspecao, ...anexosAbertura, ...anexosRecibo, ...anexosFechamento].filter((a) => anexoType(a) !== "other");
   const current = previewIndex !== null ? previewable[previewIndex] : null;
 
   function openPreview(anexo: Anexo) {
@@ -298,11 +301,21 @@ export function OSPhotosGallery({ osId }: Props) {
       )}
 
       {!loading && !error && anexos.length > 0 && (
-        <div className={cn("grid grid-cols-1 gap-6 lg:gap-4", anexosInspecao.length > 0 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-6 lg:gap-4",
+            { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[
+              2 + (anexosInspecao.length > 0 ? 1 : 0) + (anexosRecibo.length > 0 ? 1 : 0)
+            ]
+          )}
+        >
           {anexosInspecao.length > 0 && (
             <PhotoSection titulo="Evidência da inspeção" anexos={anexosInspecao} onOpen={openPreview} />
           )}
           <PhotoSection titulo="Fotos da abertura" anexos={anexosAbertura} onOpen={openPreview} />
+          {anexosRecibo.length > 0 && (
+            <PhotoSection titulo="Recibos de materiais" anexos={anexosRecibo} onOpen={openPreview} />
+          )}
           <PhotoSection titulo="Fotos da execução/fechamento" anexos={anexosFechamento} onOpen={openPreview} />
         </div>
       )}

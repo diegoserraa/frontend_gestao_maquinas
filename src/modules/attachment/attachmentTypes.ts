@@ -12,5 +12,7 @@ export interface Anexo {
     | "MAQUINA"
     | "OS_ABERTURA"
     | "OS_FECHAMENTO"
-    | "INSPECAO_RESPOSTA";
+    | "INSPECAO_RESPOSTA"
+    | "EPI_ENTREGA"
+    | "OS_RECIBO";
 }
