@@ -24,7 +24,7 @@ import {
 import { getPartners } from "@/modules/partner/partnerService";
 import { notify } from "@/lib/notify";
 import type { Partner } from "@/modules/partner/partnerTypes";
-import { Loader2, Search, Building2, X as XIcon, Camera, Plus, Trash2 } from "lucide-react";
+import { Loader2, Search, Building2, X as XIcon, Sparkles, Plus, Trash2, Receipt } from "lucide-react";
 import {
   listarMateriais,
   extrairRecibo,
@@ -376,18 +376,12 @@ export function FinalizarOrdemServicoModal({
 
         <Tabs defaultValue="dados" className="flex flex-col flex-1 overflow-hidden">
           <div className="px-4 sm:px-6">
-            <TabsList className="grid w-full grid-cols-3 bg-slate-100 p-1 rounded-xl h-10">
+            <TabsList className="grid w-full grid-cols-2 bg-slate-100 p-1 rounded-xl h-10">
               <TabsTrigger
                 value="dados"
                 className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
               >
                 Dados
-              </TabsTrigger>
-              <TabsTrigger
-                value="materiais"
-                className="rounded-lg text-sm font-medium transition-all data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-blue-200 data-[state=inactive]:text-slate-500"
-              >
-                Materiais{materiaisExistentes.length + materiaisPendentes.length > 0 ? ` (${materiaisExistentes.length + materiaisPendentes.length})` : ""}
               </TabsTrigger>
               <TabsTrigger
                 value="anexos"
@@ -523,11 +517,93 @@ export function FinalizarOrdemServicoModal({
                 )}
               </div>
 
+              {/* MATERIAIS — leitura de recibo por I.A. + lista editável */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Materiais utilizados</label>
+
+                <label
+                  className={`
+                    relative flex items-center gap-3 rounded-xl border-2 border-dashed
+                    px-4 py-3.5 cursor-pointer transition-all group overflow-hidden
+                    bg-gradient-to-r from-violet-50 via-blue-50 to-violet-50
+                    ${lendoRecibo ? "border-violet-300" : "border-violet-200 hover:border-violet-400 hover:shadow-md"}
+                  `}
+                >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="sr-only"
+                    onChange={handleFotoRecibo}
+                    disabled={lendoRecibo}
+                  />
+                  <div className="flex items-center justify-center h-10 w-10 rounded-full bg-gradient-to-br from-violet-600 to-blue-600 text-white shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                    {lendoRecibo ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-violet-800">
+                      {lendoRecibo ? "Lendo o recibo..." : "Tirar foto do recibo e preencher sozinho"}
+                    </p>
+                    <p className="text-xs text-violet-500">
+                      {lendoRecibo ? "Isso leva só alguns segundos" : "Nossa I.A. identifica os itens e o valor pra você"}
+                    </p>
+                  </div>
+                </label>
+
+                {materiaisExistentes.length > 0 && (
+                  <div className="space-y-1.5">
+                    {materiaisExistentes.map((m) => (
+                      <div key={m.id} className="flex items-center justify-between text-xs border border-slate-100 rounded-lg px-3 py-2 bg-slate-50">
+                        <span className="text-slate-600">{m.descricao} <span className="text-slate-400">({m.quantidade}x)</span></span>
+                        <span className="font-medium text-slate-600">
+                          {Number(m.valor_total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {materiaisPendentes.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-[1fr_55px_85px_auto] gap-2 items-center">
+                    <input
+                      value={item.descricao}
+                      onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
+                      placeholder="Descrição"
+                      className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                    />
+                    <input
+                      value={item.quantidade}
+                      onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
+                      placeholder="Qtd"
+                      className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                    />
+                    <input
+                      value={item.valor_unitario}
+                      onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
+                      placeholder="Valor"
+                      className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
+                    />
+                    <button type="button" onClick={() => removerMaterialPendente(idx)} className="text-slate-300 hover:text-red-500">
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={adicionarMaterialManual}
+                  className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                >
+                  <Plus size={13} /> Adicionar item manualmente
+                </button>
+              </div>
+
               {/* VALORES — lado a lado, inclusive em telas pequenas */}
               <div className="grid grid-cols-2 gap-3">
                 {/* VALOR GASTO (peças/insumos, sempre existe) */}
                 <div className="space-y-1.5 min-w-0">
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
+                    <Receipt size={13} className="text-slate-400" />
                     Valor gasto {isExterno ? "(peças)" : "na manutenção"}
                   </label>
                   <div className="flex items-center gap-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 shadow-sm transition-all hover:shadow-md focus-within:ring-2 focus-within:ring-blue-100 focus-within:border-blue-500">
@@ -567,77 +643,6 @@ export function FinalizarOrdemServicoModal({
               <p className="text-xs text-slate-400">
                 Usado nos relatórios de custo por máquina{isExterno ? " e por parceiro" : ""}.
               </p>
-            </div>
-          </TabsContent>
-
-          {/* TAB MATERIAIS */}
-          <TabsContent
-            value="materiais"
-            forceMount
-            className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 mt-4 data-[state=inactive]:hidden"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-500">
-                  Tire uma foto do recibo de compra — a I.A. lê os itens pra você conferir antes de salvar.
-                </p>
-                <label className="shrink-0 flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 cursor-pointer">
-                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={handleFotoRecibo} disabled={lendoRecibo} />
-                  {lendoRecibo ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
-                  {lendoRecibo ? "Lendo recibo..." : "Ler recibo com I.A."}
-                </label>
-              </div>
-
-              {materiaisExistentes.length > 0 && (
-                <div className="space-y-1.5">
-                  {materiaisExistentes.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between text-xs border border-slate-100 rounded-lg px-3 py-2 bg-slate-50">
-                      <span className="text-slate-600">{m.descricao} <span className="text-slate-400">({m.quantidade}x)</span></span>
-                      <span className="font-medium text-slate-600">
-                        {Number(m.valor_total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {materiaisPendentes.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-[1fr_55px_85px_auto] gap-2 items-center">
-                  <input
-                    value={item.descricao}
-                    onChange={(e) => atualizarMaterialPendente(idx, "descricao", e.target.value)}
-                    placeholder="Descrição"
-                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
-                  />
-                  <input
-                    value={item.quantidade}
-                    onChange={(e) => atualizarMaterialPendente(idx, "quantidade", e.target.value)}
-                    placeholder="Qtd"
-                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
-                  />
-                  <input
-                    value={item.valor_unitario}
-                    onChange={(e) => atualizarMaterialPendente(idx, "valor_unitario", e.target.value)}
-                    placeholder="Valor"
-                    className="text-sm rounded-lg border border-slate-200 px-2.5 py-2"
-                  />
-                  <button type="button" onClick={() => removerMaterialPendente(idx)} className="text-slate-300 hover:text-red-500">
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-
-              <button
-                type="button"
-                onClick={adicionarMaterialManual}
-                className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
-              >
-                <Plus size={13} /> Adicionar item manualmente
-              </button>
-
-              {materiaisExistentes.length === 0 && materiaisPendentes.length === 0 && (
-                <p className="text-xs text-slate-400">Nenhum material registrado ainda — opcional.</p>
-              )}
             </div>
           </TabsContent>
 
