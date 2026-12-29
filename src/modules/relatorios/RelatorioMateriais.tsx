@@ -1,18 +1,27 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { Receipt, Wrench, Tag, TrendingUp, TrendingDown, Minus } from "lucide-react";
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import {
   SectionCard,
-  ChartEmptyState,
   PeriodoFilter,
   toNumber,
   formatCurrency,
   formatCompactNumber,
+  formatMesCurto,
   getDefaultPeriodo,
 } from "../dashboardGestor/DashboardGestorParts";
-import { MateriaisResumoConteudo } from "../dashboardGestor/MateriaisResumoConteudo";
 import type { MateriaisGestor } from "../dashboardGestor/DashboardGestorTypes";
 
+import { RelatorioErro, RelatorioVazio } from "./RelatorioEstados";
 import { getRelatorioMateriais } from "./materiaisRelatorioService";
 
 const MEDALHA = ["🥇", "🥈", "🥉"];
@@ -31,10 +40,22 @@ function RelatorioMateriaisSkeleton() {
           }
         `}
       </style>
+      <div className="rm-skeleton h-20 rounded-2xl" />
       <div className="rm-skeleton h-56 rounded-2xl" />
-      <div className="rm-skeleton h-48 rounded-2xl" />
+      <div className="rm-skeleton h-40 rounded-2xl" />
+      <div className="rm-skeleton h-56 rounded-2xl" />
     </div>
   );
+}
+
+/** tendência de um mês vs o anterior, só pra pintar a seta na tabela —
+ * sem % quando não há mês anterior pra comparar (primeira linha) */
+function variacaoMensal(atual: number, anterior: number | null) {
+  if (anterior === null || anterior === 0) return null;
+  const pct = Math.round(((atual - anterior) / anterior) * 100);
+  if (pct > 0) return { texto: `+${pct}%`, classe: "text-rose-600", Icone: TrendingUp };
+  if (pct < 0) return { texto: `${pct}%`, classe: "text-emerald-600", Icone: TrendingDown };
+  return { texto: "0%", classe: "text-slate-400", Icone: Minus };
 }
 
 export function RelatorioMateriais() {
@@ -42,7 +63,6 @@ export function RelatorioMateriais() {
   const [dados, setDados] = useState<MateriaisGestor | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
-
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
@@ -60,8 +80,8 @@ export function RelatorioMateriais() {
     };
   }, [periodo.dataInicio, periodo.dataFim, tentativa]);
 
-  const maxMaquina = Math.max(...(dados?.porMaquina ?? []).map((m) => toNumber(m.total_gasto)), 1);
   const totalGasto = toNumber(dados?.resumo.total_gasto ?? 0);
+  const categoriaMaisPesada = dados?.porCategoria[0];
 
   return (
     <div className="space-y-4">
@@ -69,75 +89,149 @@ export function RelatorioMateriais() {
         <PeriodoFilter dataInicio={periodo.dataInicio} dataFim={periodo.dataFim} onChange={setPeriodo} />
       </div>
 
-      {erro && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-          <div className="h-14 w-14 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
-            <AlertTriangle size={26} />
-          </div>
-          <div>
-            <p className="font-medium text-slate-700">Não deu pra carregar o relatório agora</p>
-            <p className="text-sm text-slate-400 mt-1">Verifique sua conexão e tente novamente</p>
-          </div>
-          <button
-            onClick={() => setTentativa((t) => t + 1)}
-            className="mt-1 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
-            Tentar de novo
-          </button>
-        </div>
-      )}
+      {erro && <SectionCard title="Materiais Utilizados"><RelatorioErro onRetry={() => setTentativa((t) => t + 1)} /></SectionCard>}
 
       {!erro && loading && <RelatorioMateriaisSkeleton />}
 
       {!erro && !loading && dados && (
         <>
-          <SectionCard
-            title="Resumo do período"
-            subtitle="Total gasto, tendência e distribuição por categoria"
-            className="border-t-4 border-t-violet-400"
-          >
-            <MateriaisResumoConteudo materiais={dados} />
+          {/* RESUMO — faixa de números simples, sem card colorido nem gráfico:
+              aqui é relatório pra consultar/exportar, não um resumo visual tipo dashboard */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total no período</p>
+              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(dados.resumo.total_gasto)}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <Receipt size={10} /> Itens lançados
+              </p>
+              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_itens)}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <Wrench size={10} /> O.S. com materiais
+              </p>
+              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_os)}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <Tag size={10} /> Categoria que mais pesa
+              </p>
+              <p className="text-lg font-bold text-slate-800 truncate capitalize">
+                {categoriaMaisPesada ? categoriaMaisPesada.categoria : "—"}
+              </p>
+            </div>
+          </div>
+
+          {/* GASTO POR CATEGORIA */}
+          <SectionCard title="Gasto por categoria" subtitle="Peças e insumos agrupados por categoria lançada na O.S.">
+            {dados.porCategoria.length === 0 ? (
+              <RelatorioVazio />
+            ) : (
+              <div className="overflow-x-auto -mx-1 px-1">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Categoria</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {dados.porCategoria.map((c) => {
+                      const valor = toNumber(c.total_gasto);
+                      const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
+                      return (
+                        <TableRow key={c.categoria} className="hover:bg-slate-50/60">
+                          <TableCell className="text-xs font-semibold text-slate-700 capitalize">{c.categoria}</TableCell>
+                          <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(c.total_itens)}</TableCell>
+                          <TableCell className="text-xs text-slate-400 text-right tabular-nums">{pctDoTotal}%</TableCell>
+                          <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(c.total_gasto)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </SectionCard>
 
-          <SectionCard
-            title="Máquinas que mais consomem material"
-            subtitle="Ranking por gasto no período"
-            className="border-t-4 border-t-violet-400"
-          >
-            {dados.porMaquina.length === 0 ? (
-              <ChartEmptyState />
+          {/* EVOLUÇÃO MENSAL */}
+          <SectionCard title="Evolução mensal" subtitle="Gasto com materiais mês a mês, no período selecionado">
+            {dados.evolucaoMensal.length === 0 ? (
+              <RelatorioVazio />
             ) : (
-              <div className="space-y-1.5">
-                {dados.porMaquina.map((m, idx) => {
-                  const valor = toNumber(m.total_gasto);
-                  const pct = (valor / maxMaquina) * 100;
-                  const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
-                  return (
-                    <div key={m.maquina_id} className="relative rounded-xl overflow-hidden group">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-violet-50 transition-all duration-300 group-hover:bg-violet-100"
-                        style={{ width: `${pct}%` }}
-                      />
-                      <div className="relative flex items-center justify-between gap-3 py-2.5 px-3 text-sm">
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-500 shadow-sm ring-1 ring-slate-100">
-                            {MEDALHA[idx] ?? idx + 1}
-                          </span>
-                          <span className="text-slate-700 truncate font-medium">{m.maquina_nome}</span>
-                        </span>
-                        <span className="flex items-center gap-3 shrink-0">
-                          <span className="hidden text-xs text-slate-400 tabular-nums sm:inline">
-                            {formatCompactNumber(m.total_itens)} itens
-                          </span>
-                          <span className="text-[10px] text-slate-400 tabular-nums">{pctDoTotal}%</span>
-                          <span className="font-semibold text-slate-800 tabular-nums w-20 text-right">
-                            {formatCurrency(m.total_gasto)}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="overflow-x-auto -mx-1 px-1">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Mês</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Variação</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {dados.evolucaoMensal.map((p, idx) => {
+                      const valor = toNumber(p.total_gasto);
+                      const anterior = idx > 0 ? toNumber(dados.evolucaoMensal[idx - 1].total_gasto) : null;
+                      const variacao = variacaoMensal(valor, anterior);
+                      return (
+                        <TableRow key={p.mes} className="hover:bg-slate-50/60">
+                          <TableCell className="text-xs font-semibold text-slate-700 capitalize">{formatMesCurto(p.mes)}</TableCell>
+                          <TableCell className="text-xs text-right tabular-nums">
+                            {variacao ? (
+                              <span className={`inline-flex items-center gap-1 ${variacao.classe}`}>
+                                <variacao.Icone size={11} />
+                                {variacao.texto}
+                              </span>
+                            ) : (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(p.total_gasto)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </SectionCard>
+
+          {/* MÁQUINAS QUE MAIS CONSOMEM MATERIAL */}
+          <SectionCard title="Máquinas que mais consomem material" subtitle="Ranking por gasto no período">
+            {dados.porMaquina.length === 0 ? (
+              <RelatorioVazio />
+            ) : (
+              <div className="overflow-x-auto -mx-1 px-1">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 w-10">#</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Máquina</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {dados.porMaquina.map((m, idx) => {
+                      const valor = toNumber(m.total_gasto);
+                      const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
+                      return (
+                        <TableRow key={m.maquina_id} className="hover:bg-slate-50/60">
+                          <TableCell className="text-xs text-slate-400">{MEDALHA[idx] ?? idx + 1}</TableCell>
+                          <TableCell className="text-xs font-semibold text-slate-700 max-w-[220px] truncate">{m.maquina_nome}</TableCell>
+                          <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(m.total_itens)}</TableCell>
+                          <TableCell className="text-xs text-slate-400 text-right tabular-nums">{pctDoTotal}%</TableCell>
+                          <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(m.total_gasto)}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </SectionCard>

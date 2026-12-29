@@ -27,6 +27,7 @@ import {
   Minus,
   OctagonPause,
   Eye,
+  ChevronRight,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -34,7 +35,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { OrdensDoStatusModal, type FiltroDoCard } from "./OrdensDoStatusModal";
-import { MateriaisResumoConteudo } from "./MateriaisResumoConteudo";
+import { MateriaisDetalheModal } from "./MateriaisDetalheModal";
 
 import {
   KpiCardDupla,
@@ -152,6 +153,7 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
   } = useDashboardGestor(periodo.dataInicio, periodo.dataFim);
 
   const [cardAberto, setCardAberto] = useState<{ titulo: string; filtro: FiltroDoCard } | null>(null);
+  const [materiaisAberto, setMateriaisAberto] = useState(false);
 
   if (erro) return <DashboardErrorState onRetry={refetch} />;
   if (loading || !kpis) return <DashboardSkeleton />;
@@ -729,11 +731,27 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <Boxes size={13} className="text-indigo-500" />
-                Material <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.material)}</span>
-                <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
-              </span>
+              {materiais ? (
+                <button
+                  type="button"
+                  onClick={() => setMateriaisAberto(true)}
+                  className="group -mx-1.5 -my-0.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-600 transition hover:bg-indigo-50"
+                >
+                  <Boxes size={13} className="text-indigo-500" />
+                  Material <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.material)}</span>
+                  <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
+                  <ChevronRight
+                    size={13}
+                    className="-translate-x-1 text-indigo-400 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100"
+                  />
+                </button>
+              ) : (
+                <span className="flex items-center gap-1.5 text-slate-600">
+                  <Boxes size={13} className="text-indigo-500" />
+                  Material <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.material)}</span>
+                  <span className="text-slate-400">({proporcaoCustos.pctA}%)</span>
+                </span>
+              )}
               <span className="flex items-center gap-1.5 text-slate-600">
                 <HardHat size={13} className="text-sky-400" />
                 Terceirizado <span className="font-semibold text-slate-800">{formatCurrency(custos.resumo.terceirizado)}</span>
@@ -812,23 +830,17 @@ export function DashboardGestorDesktop({ periodo, onPeriodoChange }: Props) {
         </SectionCard>
       )}
 
-      {/* MATERIAIS — violeta, mesma cor da categoria nas O.S., card novo
-          ao lado de Custos (pedido direto do gestor) */}
-      {materiais && (
-        <SectionCard
-          title="Materiais Utilizados"
-          subtitle="Gasto com peças e insumos lançados nas O.S."
-          className="border-t-4 border-t-violet-400"
-        >
-          <MateriaisResumoConteudo materiais={materiais} />
-        </SectionCard>
-      )}
-
       <OrdensDoStatusModal
         aberto={cardAberto !== null}
         onClose={() => setCardAberto(null)}
         titulo={cardAberto?.titulo ?? ""}
         filtro={cardAberto?.filtro ?? null}
+      />
+
+      <MateriaisDetalheModal
+        aberto={materiaisAberto}
+        onClose={() => setMateriaisAberto(false)}
+        materiais={materiais}
       />
     </div>
   );
