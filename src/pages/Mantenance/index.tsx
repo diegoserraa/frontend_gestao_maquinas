@@ -316,6 +316,7 @@ const tecnicoAtual = selectedOS?.id_tecnico
           ) : (
             <MachineDetailsActions
               machineId={machine.id}
+              machineName={machine.nome}
               papel={userRole} // 👈 AQUI PASSA O PAPEL DO USUÁRIO
               inspecaoAtivo={machine.inspecao_ativo}
               onCreateOS={() => setOpenCreateOS(true)} // 👈 AQUI ABRE O MODAL

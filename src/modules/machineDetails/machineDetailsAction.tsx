@@ -7,13 +7,17 @@ import {
   Plus,
   Info,
   PauseCircle,
+  Package,
+  ArrowRight,
 } from "lucide-react";
 
 import { OrdemServicoActions } from "../ordemServico/ordemServicoAction";
 import { usePermissoes } from "@/modules/permissoes/usePermissoes";
 import type { UserRole } from "@/modules/login/loginType";
 import { useEffect, useState } from "react";
-import { getIndicadoresPorMaquina } from "@/modules/machineDetails/machineDetailsService";
+import { getIndicadoresPorMaquina, getMateriaisResumoPorMaquina, type MateriaisResumoMaquina } from "@/modules/machineDetails/machineDetailsService";
+import { MaterialMaquinaModal } from "@/modules/machineDetails/MaterialMaquinaModal";
+import { formatCurrency } from "@/modules/dashboardGestor/DashboardGestorParts";
 
 import {
   Tooltip,
@@ -25,6 +29,7 @@ type Papel = UserRole;
 
 interface MachineDetailsActionsProps {
   machineId: number;
+  machineName?: string;
   papel?: Papel;
   inspecaoAtivo?: boolean;
 
@@ -89,6 +94,13 @@ const toneStyles = {
     text: "text-rose-700",
     value: "text-rose-700",
   },
+
+  violet: {
+    card: "bg-violet-50 border-violet-100",
+    icon: "bg-violet-100 text-violet-600",
+    text: "text-violet-700",
+    value: "text-violet-700",
+  },
 } as const;
 
 type Tone = keyof typeof toneStyles;
@@ -132,6 +144,7 @@ function KpiCard({
   icon: Icon,
   tone = "slate",
   className = "",
+  onClick,
 }: {
   title: string;
   value: string;
@@ -140,75 +153,95 @@ function KpiCard({
   icon: React.ElementType;
   tone?: Tone;
   className?: string;
+  /** quando presente, o card vira botão — mostra "Ver detalhes" no canto em vez do ícone de info */
+  onClick?: () => void;
 }) {
   const s = toneStyles[tone];
+  const Tag = onClick ? "button" : "div";
+
+  const conteudo = (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={`
+        relative
+        border
+        rounded-xl
+        px-3
+        py-2.5
+        flex
+        items-center
+        gap-3
+        w-full
+        text-left
+        ${s.card}
+        transition-all
+        ${onClick ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400" : "cursor-help hover:shadow-sm"}
+        ${className}
+      `}
+    >
+      <div
+        className={`
+          h-9
+          w-9
+          rounded-lg
+          flex
+          items-center
+          justify-center
+          shrink-0
+          ${s.icon}
+        `}
+      >
+        <Icon size={15} />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+            {title}
+          </p>
+
+          {!onClick && (
+            <Info
+              size={10}
+              className="text-slate-400 shrink-0"
+            />
+          )}
+        </div>
+
+        <p
+          className={`
+            text-base
+            font-bold
+            leading-none
+            mt-1
+            ${s.value}
+          `}
+        >
+          {value}
+        </p>
+
+        {sub && (
+          <p className="text-[10px] text-slate-400 mt-0.5 leading-none">
+            {sub}
+          </p>
+        )}
+      </div>
+
+      {onClick && (
+        <span className={`absolute top-1.5 right-2 flex items-center gap-0.5 text-[9px] font-semibold ${s.text}`}>
+          Ver
+          <ArrowRight size={9} className="shrink-0" />
+        </span>
+      )}
+    </Tag>
+  );
+
+  if (onClick) return conteudo;
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <div
-          className={`
-            border
-            rounded-xl
-            px-3
-            py-2.5
-            flex
-            items-center
-            gap-3
-            ${s.card}
-            transition-all
-            hover:shadow-sm
-            cursor-help
-            ${className}
-          `}
-        >
-          <div
-            className={`
-              h-9
-              w-9
-              rounded-lg
-              flex
-              items-center
-              justify-center
-              shrink-0
-              ${s.icon}
-            `}
-          >
-            <Icon size={15} />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                {title}
-              </p>
-
-              <Info
-                size={10}
-                className="text-slate-400 shrink-0"
-              />
-            </div>
-
-            <p
-              className={`
-                text-base
-                font-bold
-                leading-none
-                mt-1
-                ${s.value}
-              `}
-            >
-              {value}
-            </p>
-
-            {sub && (
-              <p className="text-[10px] text-slate-400 mt-0.5 leading-none">
-                {sub}
-              </p>
-            )}
-          </div>
-        </div>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{conteudo}</TooltipTrigger>
 
       <TooltipContent side="top">
         <p className="max-w-xs text-xs leading-relaxed">
@@ -225,6 +258,7 @@ function KpiCard({
 
 export function MachineDetailsActions({
   machineId,
+  machineName,
   papel,
   inspecaoAtivo,
   onCreateOS,
@@ -236,6 +270,15 @@ export function MachineDetailsActions({
 
   const [loadingIndicadores, setLoadingIndicadores] =
     useState(true);
+
+  const [materiaisMes, setMateriaisMes] =
+    useState<MateriaisResumoMaquina | null>(null);
+
+  const [loadingMateriais, setLoadingMateriais] =
+    useState(true);
+
+  const [modalMateriaisAberto, setModalMateriaisAberto] =
+    useState(false);
 
   /* =========================
      PERMISSÃO PARA ABRIR OS / INSPEÇÃO
@@ -276,6 +319,38 @@ export function MachineDetailsActions({
 
     if (machineId) {
       carregarIndicadores();
+    }
+  }, [machineId, temOs]);
+
+  /* =========================
+     CARREGAR MATERIAL GASTO NO MÊS
+  ========================= */
+
+  useEffect(() => {
+    if (!temOs) {
+      setLoadingMateriais(false);
+      return;
+    }
+
+    async function carregarMateriais() {
+      try {
+        setLoadingMateriais(true);
+
+        const hoje = new Date();
+        const inicioDoMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0, 10);
+        const fimDoMes = hoje.toISOString().slice(0, 10);
+
+        const dados = await getMateriaisResumoPorMaquina(machineId, inicioDoMes, fimDoMes);
+        setMateriaisMes(dados);
+      } catch (error) {
+        console.error("Erro ao carregar material gasto no mês:", error);
+      } finally {
+        setLoadingMateriais(false);
+      }
+    }
+
+    if (machineId) {
+      carregarMateriais();
     }
   }, [machineId, temOs]);
 
@@ -549,7 +624,7 @@ export function MachineDetailsActions({
 
         {temOs && (papel === "GESTOR" ||
           papel === "TECNICO") && (
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 xl:grid-cols-5 gap-2">
 
             {/* OS ABERTAS */}
             <KpiCard
@@ -597,10 +672,27 @@ export function MachineDetailsActions({
               tooltip="Tempo médio entre a abertura da ordem de serviço e o início efetivo do atendimento pelo técnico."
             />
 
+            {/* MATERIAL GASTO NO MÊS — clicável, abre o consolidado */}
+            <KpiCard
+              title="Material (mês)"
+              value={loadingMateriais ? "..." : formatCurrency(materiaisMes?.resumo.total_gasto ?? 0)}
+              sub="gasto no mês atual"
+              icon={Package}
+              tone="violet"
+              onClick={() => setModalMateriaisAberto(true)}
+            />
+
           </div>
         )}
 
       </div>
+
+      <MaterialMaquinaModal
+        aberto={modalMateriaisAberto}
+        onClose={() => setModalMateriaisAberto(false)}
+        maquinaId={machineId}
+        maquinaNome={machineName ?? "Máquina"}
+      />
     </div>
   );
 }

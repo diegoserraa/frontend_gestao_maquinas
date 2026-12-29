@@ -1,0 +1,143 @@
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import { Receipt, Wrench, Tag, TrendingUp, TrendingDown, Minus } from "lucide-react";
+
+import {
+  ChartEmptyState,
+  CHART_COLORS,
+  toNumber,
+  formatCurrency,
+  formatCompactNumber,
+  formatMesCurto,
+  calcularTendenciaCustos,
+} from "./DashboardGestorParts";
+
+import type { MateriaisGestor } from "./DashboardGestorTypes";
+
+function chartScrollWidth(pontos: number, larguraPonto: number, minimo: number): number {
+  return Math.max(minimo, pontos * larguraPonto);
+}
+
+/**
+ * Conteúdo (sem o card/moldura ao redor) do resumo de materiais — mesmo
+ * bloco usado no widget do dashboard (desktop e mobile) e no relatório
+ * completo, pra manter os três lugares sempre visualmente idênticos.
+ */
+export function MateriaisResumoConteudo({ materiais }: { materiais: Omit<MateriaisGestor, "porMaquina"> }) {
+  const evolucaoData = materiais.evolucaoMensal.map((p) => ({
+    label: formatMesCurto(p.mes),
+    total: toNumber(p.total_gasto),
+  }));
+  const larguraGrafico = chartScrollWidth(evolucaoData.length, 64, 300);
+  const tendencia = calcularTendenciaCustos(evolucaoData);
+  const IconeTendencia = tendencia?.direcao === "alta" ? TrendingUp : tendencia?.direcao === "baixa" ? TrendingDown : Minus;
+  const maxCategoria = Math.max(...materiais.porCategoria.map((c) => toNumber(c.total_gasto)), 1);
+  const totalGasto = toNumber(materiais.resumo.total_gasto);
+  const categoriaMaisPesada = materiais.porCategoria[0];
+
+  return (
+    <>
+      <div className="mb-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
+          {tendencia && (
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tendencia.classe}`}>
+              <IconeTendencia size={11} />
+              {tendencia.texto}
+            </span>
+          )}
+        </div>
+
+        <p className="text-2xl sm:text-3xl font-bold text-violet-700 tabular-nums leading-tight">
+          {formatCurrency(materiais.resumo.total_gasto)}
+        </p>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+          <span className="flex items-center gap-1.5 text-slate-600">
+            <Receipt size={12} className="text-violet-500 shrink-0" />
+            Itens lançados <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_itens)}</span>
+          </span>
+          <span className="flex items-center gap-1.5 text-slate-600">
+            <Wrench size={12} className="text-violet-400 shrink-0" />
+            O.S. com materiais <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_os)}</span>
+          </span>
+          {categoriaMaisPesada && (
+            <span className="flex items-center gap-1.5 text-slate-600">
+              <Tag size={12} className="text-violet-400 shrink-0" />
+              Categoria que mais pesa{" "}
+              <span className="font-semibold text-slate-800 capitalize">{categoriaMaisPesada.categoria}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-slate-100 pt-4" />
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div className="lg:col-span-3 min-w-0">
+          <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Evolução mensal</p>
+          {evolucaoData.length === 0 ? (
+            <ChartEmptyState />
+          ) : (
+            <div className="chart-scroll overflow-x-auto -mx-1 px-1">
+              <div style={{ minWidth: larguraGrafico }}>
+                <ResponsiveContainer width="100%" height={190}>
+                  <BarChart data={evolucaoData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }} accessibilityLayer={false}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${v}`} width={40} />
+                    <Tooltip
+                      formatter={(value) => formatCurrency(Number(value))}
+                      contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13 }}
+                      cursor={{ fill: "#f8fafc" }}
+                    />
+                    <Bar dataKey="total" name="Gasto" fill={CHART_COLORS.violeta} radius={[4, 4, 0, 0]} barSize={26} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {materiais.porCategoria.length > 0 && (
+          <div className="lg:col-span-2 min-w-0">
+            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+              <Tag size={11} /> Gasto por categoria
+            </p>
+            <div className="space-y-1 max-h-[190px] overflow-y-auto pr-1">
+              {materiais.porCategoria.slice(0, 6).map((c) => {
+                const valor = toNumber(c.total_gasto);
+                const pct = (valor / maxCategoria) * 100;
+                const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
+                return (
+                  <div key={c.categoria} className="relative rounded-lg overflow-hidden group">
+                    <div
+                      className="absolute inset-y-0 left-0 bg-violet-50 transition-all duration-300 group-hover:bg-violet-100"
+                      style={{ width: `${pct}%` }}
+                    />
+                    <div className="relative flex items-center justify-between gap-2 py-1.5 px-2 text-sm">
+                      <span className="text-slate-700 truncate capitalize">{c.categoria}</span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] text-slate-400 tabular-nums">{pctDoTotal}%</span>
+                        <span className="font-semibold text-slate-800 tabular-nums">{formatCurrency(c.total_gasto)}</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default MateriaisResumoConteudo;
