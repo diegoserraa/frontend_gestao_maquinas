@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Receipt, Wrench, Tag, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import {
@@ -24,7 +25,7 @@ import { useOpcoesFiltroRelatorio } from "../../hooks/useOpcoesFiltroRelatorio";
 import { FiltrosRelatorio } from "./FiltrosRelatorio";
 import { FILTROS_VAZIOS, type FiltrosRelatorio as FiltrosRelatorioType } from "./types";
 import { RelatorioErro, RelatorioVazio } from "./RelatorioEstados";
-import { getRelatorioMateriais } from "./materiaisRelatorioService";
+import { getRelatorioMateriais, exportarRelatorioMateriais } from "./materiaisRelatorioService";
 
 function RelatorioMateriaisSkeleton() {
   return (
@@ -69,6 +70,7 @@ export function RelatorioMateriais() {
   const [dados, setDados] = useState<MateriaisGestor | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
+  const [exportando, setExportando] = useState(false);
 
   function carregar(f: FiltrosRelatorioType) {
     setLoading(true);
@@ -78,6 +80,13 @@ export function RelatorioMateriais() {
       .then(setDados)
       .catch(() => setErro(true))
       .finally(() => setLoading(false));
+  }
+
+  function exportar(nomeArquivo: string) {
+    setExportando(true);
+    exportarRelatorioMateriais(filtros.dataInicial, filtros.dataFinal, filtros.setorId, filtros.maquinaId, nomeArquivo)
+      .catch(() => toast.error("Não foi possível exportar o relatório. Tente novamente."))
+      .finally(() => setExportando(false));
   }
 
   useEffect(() => {
@@ -96,10 +105,10 @@ export function RelatorioMateriais() {
         setores={setores}
         maquinas={maquinas}
         onVisualizar={() => carregar(filtros)}
-        onExportar={() => {}}
+        onExportar={exportar}
         loading={loading}
+        exportando={exportando}
         nomeArquivoPadrao="materiais-utilizados"
-        mostrarExportar={false}
       />
 
       {erro && <SectionCard title="Materiais Utilizados"><RelatorioErro onRetry={() => carregar(filtros)} /></SectionCard>}
