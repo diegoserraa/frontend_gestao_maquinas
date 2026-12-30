@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Receipt, Wrench, Tag, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Receipt, Wrench, Tag, Wallet, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 import {
   Table,
@@ -121,26 +121,40 @@ export function RelatorioMateriais() {
               aqui é relatório pra consultar/exportar, não um resumo visual tipo dashboard */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Total no período</p>
-              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCurrency(dados.resumo.total_gasto)}</p>
+              <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                  <Wallet size={10} />
+                </span>
+                Total no período
+              </p>
+              <p className="mt-1 text-xl font-bold text-violet-700 tabular-nums">{formatCurrency(dados.resumo.total_gasto)}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                <Receipt size={10} /> Itens lançados
+              <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                  <Receipt size={10} />
+                </span>
+                Itens lançados
               </p>
-              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_itens)}</p>
+              <p className="mt-1 text-xl font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_itens)}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                <Wrench size={10} /> O.S. com materiais
+              <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                  <Wrench size={10} />
+                </span>
+                O.S. com materiais
               </p>
-              <p className="text-lg font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_os)}</p>
+              <p className="mt-1 text-xl font-bold text-slate-800 tabular-nums">{formatCompactNumber(dados.resumo.total_os)}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                <Tag size={10} /> Categoria que mais pesa
+              <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                  <Tag size={10} />
+                </span>
+                Categoria que mais pesa
               </p>
-              <p className="text-lg font-bold text-slate-800 truncate capitalize">
+              <p className="mt-1 truncate text-xl font-bold text-slate-800 capitalize">
                 {categoriaMaisPesada ? categoriaMaisPesada.categoria : "—"}
               </p>
             </div>
@@ -169,7 +183,14 @@ export function RelatorioMateriais() {
                         <TableRow key={c.categoria} className="hover:bg-slate-50/60">
                           <TableCell className="text-xs font-semibold text-slate-700 capitalize">{c.categoria}</TableCell>
                           <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(c.total_itens)}</TableCell>
-                          <TableCell className="text-xs text-slate-400 text-right tabular-nums">{pctDoTotal}%</TableCell>
+                          <TableCell className="text-right">
+                            <div className="ml-auto flex w-24 flex-col items-end gap-1">
+                              <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
+                              <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
+                                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
+                              </span>
+                            </div>
+                          </TableCell>
                           <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(c.total_gasto)}</TableCell>
                         </TableRow>
                       );
@@ -247,7 +268,14 @@ export function RelatorioMateriais() {
                           <TableCell className="text-xs text-slate-400 tabular-nums">{idx + 1}</TableCell>
                           <TableCell className="text-xs font-semibold text-slate-700 max-w-[220px] truncate">{m.maquina_nome}</TableCell>
                           <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(m.total_itens)}</TableCell>
-                          <TableCell className="text-xs text-slate-400 text-right tabular-nums">{pctDoTotal}%</TableCell>
+                          <TableCell className="text-right">
+                            <div className="ml-auto flex w-24 flex-col items-end gap-1">
+                              <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
+                              <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
+                                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
+                              </span>
+                            </div>
+                          </TableCell>
                           <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(m.total_gasto)}</TableCell>
                         </TableRow>
                       );
