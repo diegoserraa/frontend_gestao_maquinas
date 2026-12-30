@@ -628,21 +628,18 @@ export function LinhaRanking({
   label,
   valor,
   pctDoTotal,
-  max,
   cor = "violeta",
 }: {
   label: string;
   valor: number;
   pctDoTotal: number;
-  max: number;
   cor?: keyof typeof LINHA_RANKING_CORES;
 }) {
-  const pct = (valor / max) * 100;
   return (
     <div className="relative rounded-lg overflow-hidden group">
       <div
         className={`absolute inset-y-0 left-0 transition-all duration-300 ${LINHA_RANKING_CORES[cor]}`}
-        style={{ width: `${pct}%` }}
+        style={{ width: `${pctDoTotal}%` }}
       />
       <div className="relative flex items-center justify-between gap-2 py-1.5 px-2 text-sm">
         <span className="text-slate-700 truncate capitalize">{label}</span>

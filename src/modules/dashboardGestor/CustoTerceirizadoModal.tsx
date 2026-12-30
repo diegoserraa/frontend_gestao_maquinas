@@ -50,7 +50,6 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
   const maquinas = [...(custos?.maquinas ?? [])]
     .filter((m) => toNumber(m.terceirizado) > 0)
     .sort((a, b) => toNumber(b.terceirizado) - toNumber(a.terceirizado));
-  const maxMaquina = Math.max(...maquinas.map((m) => toNumber(m.terceirizado)), 1);
 
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && onClose()}>
@@ -122,7 +121,6 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                         label={m.nome}
                         valor={toNumber(m.terceirizado)}
                         pctDoTotal={totalTerceirizado > 0 ? Math.round((toNumber(m.terceirizado) / totalTerceirizado) * 100) : 0}
-                        max={maxMaquina}
                         cor="sky"
                       />
                     ))}

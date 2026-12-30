@@ -47,11 +47,9 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
   const larguraGrafico = chartScrollWidth(evolucaoData.length, 64, 300);
   const tendencia = calcularTendenciaCustos(evolucaoData);
   const IconeTendencia = tendencia?.direcao === "alta" ? TrendingUp : tendencia?.direcao === "baixa" ? TrendingDown : Minus;
-  const maxCategoria = Math.max(...materiais.porCategoria.map((c) => toNumber(c.total_gasto)), 1);
   const totalGasto = toNumber(materiais.resumo.total_gasto);
   const categoriaMaisPesada = materiais.porCategoria[0];
   const temMaquinas = !!maquinas && maquinas.length > 0;
-  const maxMaquina = Math.max(...(maquinas ?? []).map((m) => toNumber(m.total_gasto)), 1);
 
   return (
     <>
@@ -130,7 +128,6 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
                     label={c.categoria}
                     valor={toNumber(c.total_gasto)}
                     pctDoTotal={totalGasto > 0 ? Math.round((toNumber(c.total_gasto) / totalGasto) * 100) : 0}
-                    max={maxCategoria}
                   />
                 ))}
               </div>
@@ -149,7 +146,6 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
                     label={m.maquina_nome}
                     valor={toNumber(m.total_gasto)}
                     pctDoTotal={totalGasto > 0 ? Math.round((toNumber(m.total_gasto) / totalGasto) * 100) : 0}
-                    max={maxMaquina}
                   />
                 ))}
               </div>
