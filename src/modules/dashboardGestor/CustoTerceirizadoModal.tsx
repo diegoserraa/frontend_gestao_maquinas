@@ -93,7 +93,7 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                 ) : (
                   <div className="chart-scroll overflow-x-auto -mx-1 px-1">
                     <div style={{ minWidth: larguraGrafico }}>
-                      <ResponsiveContainer width="100%" height={190}>
+                      <ResponsiveContainer width="100%" height={130}>
                         <BarChart data={evolucaoData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }} accessibilityLayer={false}>
                           <defs>
                             <linearGradient id="gradienteTerceirizado" x1="0" y1="0" x2="0" y2="1">
