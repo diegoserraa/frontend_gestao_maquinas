@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { formatCurrency } from "./DashboardGestorParts";
+import { formatCurrency, toNumber } from "./DashboardGestorParts";
 import type { CustoOSItem } from "./DashboardGestorTypes";
 
 type Props = {
@@ -26,6 +26,7 @@ function formatarData(iso: string): string {
 
 export function TopOSModal({ aberto, onClose, itens }: Props) {
   const navigate = useNavigate();
+  const maiorValor = Math.max(1, ...itens.map((item) => toNumber(item.total)));
 
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && onClose()}>
@@ -48,38 +49,66 @@ export function TopOSModal({ aberto, onClose, itens }: Props) {
               <p className="py-10 text-center text-sm text-slate-400">Nenhuma O.S. com gasto registrado no período.</p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {itens.map((item) => {
-                  const Icone = item.tipo_manutencao === "PREVENTIVA" ? ShieldCheck : Wrench;
-                  const corIcone = item.tipo_manutencao === "PREVENTIVA" ? "text-violet-500" : "text-rose-500";
+                {itens.map((item, idx) => {
+                  const preventiva = item.tipo_manutencao === "PREVENTIVA";
+                  const Icone = preventiva ? ShieldCheck : Wrench;
+                  const corIcone = preventiva ? "text-violet-500" : "text-rose-500";
+                  const total = toNumber(item.total);
+                  const material = toNumber(item.material);
+                  const terceirizado = toNumber(item.terceirizado);
+                  const temSplit = material > 0 && terceirizado > 0;
+                  const pctBarra = (total / maiorValor) * 100;
+
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => navigate(`/ordens-servico/${item.id}`)}
-                      className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-slate-50"
+                      className="group relative flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-xl px-2.5 py-3 text-left transition hover:bg-indigo-50/60"
                     >
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 ${corIcone}`}>
+                      <div
+                        className="absolute inset-y-0 left-0 bg-indigo-50/80 transition-all duration-300"
+                        style={{ width: `${pctBarra}%` }}
+                      />
+
+                      <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold tabular-nums text-slate-500">
+                        {idx + 1}
+                      </span>
+
+                      <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm ${corIcone}`}>
                         <Icone size={14} />
                       </span>
 
-                      <span className="min-w-0 flex-1">
+                      <span className="relative min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
                           <span className="truncate text-sm font-semibold text-slate-700">{item.maquina_nome}</span>
-                          <span className="text-[10px] text-slate-400">#{item.id}</span>
+                          <span className="shrink-0 text-[10px] text-slate-400">#{item.id}</span>
                         </span>
-                        <span className="block truncate text-xs text-slate-400">
-                          {item.descricao || "Sem descrição"} · {formatarData(item.data_resolucao)}
+                        <span className="block truncate text-xs text-slate-500">
+                          {item.descricao || "Sem descrição"}
+                        </span>
+                        <span className="flex items-center gap-1 text-[11px] text-slate-400">
+                          <span>{formatarData(item.data_resolucao)}</span>
+                          <span>·</span>
+                          <span className={preventiva ? "text-violet-500" : "text-rose-500"}>
+                            {preventiva ? "Preventiva" : "Corretiva"}
+                          </span>
                         </span>
                       </span>
 
-                      <span className="shrink-0 text-right">
+                      <span className="relative shrink-0 text-right">
                         <span className="block text-sm font-bold text-slate-800 tabular-nums">{formatCurrency(item.total)}</span>
-                        <span className="block text-[10px] text-slate-400 tabular-nums">
-                          {formatCurrency(item.material)} mat · {formatCurrency(item.terceirizado)} terc
-                        </span>
+                        {temSplit && (
+                          <span className="block text-[10px] text-slate-400 tabular-nums">
+                            {formatCurrency(item.material)} mat · {formatCurrency(item.terceirizado)} terc
+                          </span>
+                        )}
                       </span>
 
-                      <ChevronRight size={14} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+                      <ChevronRight
+                        size={14}
+                        className="relative shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
+                      />
                     </button>
                   );
                 })}
