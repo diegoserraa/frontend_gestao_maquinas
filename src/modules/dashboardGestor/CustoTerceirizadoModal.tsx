@@ -120,8 +120,8 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
               {maquinas.length > 0 && (
                 <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
                   <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Gasto por máquina</p>
-                  <div className="divide-y divide-slate-100">
-                    {maquinas.slice(0, 6).map((m) => (
+                  <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+                    {maquinas.map((m) => (
                       <LinhaRanking
                         key={m.nome}
                         label={m.nome}

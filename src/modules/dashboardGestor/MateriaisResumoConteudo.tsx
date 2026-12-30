@@ -133,8 +133,8 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
               <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Tag size={11} /> Gasto por categoria
               </p>
-              <div className="divide-y divide-slate-100">
-                {materiais.porCategoria.slice(0, 6).map((c) => (
+              <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+                {materiais.porCategoria.map((c) => (
                   <LinhaRanking
                     key={c.categoria}
                     label={c.categoria}
@@ -151,8 +151,8 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
               <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Factory size={11} /> Gasto por máquina
               </p>
-              <div className="divide-y divide-slate-100">
-                {maquinas!.slice(0, 6).map((m) => (
+              <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+                {maquinas!.map((m) => (
                   <LinhaRanking
                     key={m.maquina_id}
                     label={m.maquina_nome}
