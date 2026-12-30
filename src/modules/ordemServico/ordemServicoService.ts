@@ -196,3 +196,24 @@ export async function getOrdemServicoById(id: number): Promise<OrdemServico> {
     throw new Error(e instanceof Error ? e.message : "Erro ao buscar ordem de serviço");
   }
 }
+
+/* =========================
+   SUGESTÃO DE DIAGNÓSTICO POR IA
+   Sob demanda — cada chamada gera custo de API, nunca disparar sozinho.
+========================= */
+export type SugestaoIA = {
+  causas_provaveis: string[];
+  passos_recomendados: string[];
+  pecas_possiveis: string[];
+  observacao_seguranca: string | null;
+  baseado_no_historico: string | null;
+  fontes: { titulo: string; url: string }[];
+};
+
+export async function gerarSugestaoIA(osId: number): Promise<SugestaoIA> {
+  try {
+    return await apiPost<SugestaoIA>(`/ordens-servico/${osId}/sugestao-ia`);
+  } catch (e) {
+    throw new Error(e instanceof Error ? e.message : "Erro ao gerar sugestão por IA");
+  }
+}
