@@ -614,14 +614,15 @@ export function IndicadorPulsante({
 
 // ── linha de ranking (categoria/máquina) ──────────────────
 //
-// Barra proporcional atrás do texto, sem numeração/medalha — a ordem da
-// lista (já vem ordenada por valor) e o tamanho da barra comunicam o
-// rank sozinhos. Reaproveitada em qualquer lugar que ranqueie algo por
-// valor (materiais por categoria/máquina, terceirizado por máquina).
+// Formato "meter": rótulo + valor em cima, trilho fino e arredondado embaixo
+// com o preenchimento proporcional ao % do total — sem numeração/medalha, a
+// ordem da lista (já vem ordenada por valor) comunica o rank sozinha.
+// Reaproveitada em qualquer lugar que ranqueie algo por valor (materiais por
+// categoria/máquina, terceirizado por máquina).
 
 const LINHA_RANKING_CORES = {
-  violeta: "bg-violet-50 group-hover:bg-violet-100",
-  sky: "bg-sky-50 group-hover:bg-sky-100",
+  violeta: { trilho: "bg-violet-100", preenchido: "bg-violet-500" },
+  sky: { trilho: "bg-sky-100", preenchido: "bg-sky-500" },
 };
 
 export function LinhaRanking({
@@ -635,18 +636,21 @@ export function LinhaRanking({
   pctDoTotal: number;
   cor?: keyof typeof LINHA_RANKING_CORES;
 }) {
+  const cores = LINHA_RANKING_CORES[cor];
   return (
-    <div className="relative rounded-lg overflow-hidden group">
-      <div
-        className={`absolute inset-y-0 left-0 transition-all duration-300 ${LINHA_RANKING_CORES[cor]}`}
-        style={{ width: `${pctDoTotal}%` }}
-      />
-      <div className="relative flex items-center justify-between gap-2 py-1.5 px-2 text-sm">
-        <span className="text-slate-700 truncate capitalize">{label}</span>
+    <div className="group rounded-lg px-2 py-2 transition hover:bg-slate-50">
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="truncate font-medium text-slate-700 capitalize">{label}</span>
         <span className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] text-slate-400 tabular-nums">{pctDoTotal}%</span>
+          <span className="text-[10px] font-medium text-slate-400 tabular-nums">{pctDoTotal}%</span>
           <span className="font-semibold text-slate-800 tabular-nums">{formatCurrency(valor)}</span>
         </span>
+      </div>
+      <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${cores.trilho}`}>
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${cores.preenchido}`}
+          style={{ width: `${pctDoTotal}%` }}
+        />
       </div>
     </div>
   );

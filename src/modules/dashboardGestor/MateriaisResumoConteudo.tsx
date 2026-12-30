@@ -64,22 +64,28 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
           )}
         </div>
 
-        <p className="text-2xl sm:text-3xl font-bold text-violet-700 tabular-nums leading-tight">
+        <p className="bg-gradient-to-br from-violet-600 to-indigo-600 bg-clip-text text-3xl font-bold leading-tight text-transparent sm:text-4xl">
           {formatCurrency(materiais.resumo.total_gasto)}
         </p>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-          <span className="flex items-center gap-1.5 text-slate-600">
-            <Receipt size={12} className="text-violet-500 shrink-0" />
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1.5 pr-3 text-slate-600">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+              <Receipt size={11} />
+            </span>
             Itens lançados <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_itens)}</span>
           </span>
-          <span className="flex items-center gap-1.5 text-slate-600">
-            <Wrench size={12} className="text-violet-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1.5 pr-3 text-slate-600">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+              <Wrench size={11} />
+            </span>
             O.S. com materiais <span className="font-semibold text-slate-800">{formatCompactNumber(materiais.resumo.total_os)}</span>
           </span>
           {categoriaMaisPesada && (
-            <span className="flex items-center gap-1.5 text-slate-600">
-              <Tag size={12} className="text-violet-400 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 py-1 pl-1.5 pr-3 text-slate-600">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                <Tag size={11} />
+              </span>
               Categoria que mais pesa{" "}
               <span className="font-semibold text-slate-800 capitalize">{categoriaMaisPesada.categoria}</span>
             </span>
@@ -98,6 +104,12 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
             <div style={{ minWidth: larguraGrafico }}>
               <ResponsiveContainer width="100%" height={190}>
                 <BarChart data={evolucaoData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }} accessibilityLayer={false}>
+                  <defs>
+                    <linearGradient id="gradienteMateriais" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={CHART_COLORS.violeta} stopOpacity={1} />
+                      <stop offset="100%" stopColor={CHART_COLORS.violeta} stopOpacity={0.55} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${v}`} width={40} />
@@ -106,7 +118,7 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
                     contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13 }}
                     cursor={{ fill: "#f8fafc" }}
                   />
-                  <Bar dataKey="total" name="Gasto" fill={CHART_COLORS.violeta} radius={[4, 4, 0, 0]} barSize={26} />
+                  <Bar dataKey="total" name="Gasto" fill="url(#gradienteMateriais)" radius={[4, 4, 0, 0]} barSize={26} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -117,11 +129,11 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
       {(materiais.porCategoria.length > 0 || temMaquinas) && (
         <div className={`mt-4 grid grid-cols-1 gap-4 ${temMaquinas ? "lg:grid-cols-2" : ""}`}>
           {materiais.porCategoria.length > 0 && (
-            <div className="min-w-0">
+            <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
               <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Tag size={11} /> Gasto por categoria
               </p>
-              <div className="space-y-1 max-h-[190px] overflow-y-auto pr-1">
+              <div className="max-h-[190px] divide-y divide-slate-100 overflow-y-auto pr-1">
                 {materiais.porCategoria.slice(0, 6).map((c) => (
                   <LinhaRanking
                     key={c.categoria}
@@ -135,11 +147,11 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
           )}
 
           {temMaquinas && (
-            <div className="min-w-0">
+            <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
               <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Factory size={11} /> Gasto por máquina
               </p>
-              <div className="space-y-1 max-h-[190px] overflow-y-auto pr-1">
+              <div className="max-h-[190px] divide-y divide-slate-100 overflow-y-auto pr-1">
                 {maquinas!.map((m) => (
                   <LinhaRanking
                     key={m.maquina_id}

@@ -79,7 +79,7 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                     </span>
                   )}
                 </div>
-                <p className="text-2xl sm:text-3xl font-bold text-sky-700 tabular-nums leading-tight">
+                <p className="bg-gradient-to-br from-sky-600 to-cyan-600 bg-clip-text text-3xl font-bold leading-tight text-transparent sm:text-4xl">
                   {formatCurrency(custos.resumo.terceirizado)}
                 </p>
               </div>
@@ -95,6 +95,12 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                     <div style={{ minWidth: larguraGrafico }}>
                       <ResponsiveContainer width="100%" height={190}>
                         <BarChart data={evolucaoData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }} accessibilityLayer={false}>
+                          <defs>
+                            <linearGradient id="gradienteTerceirizado" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#0ea5e9" stopOpacity={1} />
+                              <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.55} />
+                            </linearGradient>
+                          </defs>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                           <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${v}`} width={40} />
@@ -103,7 +109,7 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                             contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13 }}
                             cursor={{ fill: "#f8fafc" }}
                           />
-                          <Bar dataKey="total" name="Terceirizado" fill="#0ea5e9" radius={[4, 4, 0, 0]} barSize={26} />
+                          <Bar dataKey="total" name="Terceirizado" fill="url(#gradienteTerceirizado)" radius={[4, 4, 0, 0]} barSize={26} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -112,9 +118,9 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
               </div>
 
               {maquinas.length > 0 && (
-                <div className="mt-4">
+                <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
                   <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Gasto por máquina</p>
-                  <div className="space-y-1 max-h-[190px] overflow-y-auto pr-1">
+                  <div className="max-h-[190px] divide-y divide-slate-100 overflow-y-auto pr-1">
                     {maquinas.map((m) => (
                       <LinhaRanking
                         key={m.nome}
