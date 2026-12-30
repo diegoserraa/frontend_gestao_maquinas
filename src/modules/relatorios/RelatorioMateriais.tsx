@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Pagination } from "@/components/data/Pagination";
 
 import {
   SectionCard,
@@ -72,6 +73,19 @@ export function RelatorioMateriais() {
   const [erro, setErro] = useState(false);
   const [exportando, setExportando] = useState(false);
 
+  const [paginaCategoria, setPaginaCategoria] = useState(1);
+  const [porPaginaCategoria, setPorPaginaCategoria] = useState(10);
+  const [paginaMaquina, setPaginaMaquina] = useState(1);
+  const [porPaginaMaquina, setPorPaginaMaquina] = useState(10);
+
+  useEffect(() => {
+    setPaginaCategoria(1);
+  }, [dados, porPaginaCategoria]);
+
+  useEffect(() => {
+    setPaginaMaquina(1);
+  }, [dados, porPaginaMaquina]);
+
   function carregar(f: FiltrosRelatorioType) {
     setLoading(true);
     setErro(false);
@@ -96,6 +110,15 @@ export function RelatorioMateriais() {
 
   const totalGasto = toNumber(dados?.resumo.total_gasto ?? 0);
   const categoriaMaisPesada = dados?.porCategoria[0];
+
+  const categoriasPaginadas = (dados?.porCategoria ?? []).slice(
+    (paginaCategoria - 1) * porPaginaCategoria,
+    paginaCategoria * porPaginaCategoria
+  );
+  const maquinasPaginadas = (dados?.porMaquina ?? []).slice(
+    (paginaMaquina - 1) * porPaginaMaquina,
+    paginaMaquina * porPaginaMaquina
+  );
 
   return (
     <div className="space-y-4">
@@ -166,39 +189,48 @@ export function RelatorioMateriais() {
             {dados.porCategoria.length === 0 ? (
               <RelatorioVazio />
             ) : (
-              <div className="overflow-x-auto -mx-1 px-1">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Categoria</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {dados.porCategoria.map((c) => {
-                      const valor = toNumber(c.total_gasto);
-                      const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
-                      return (
-                        <TableRow key={c.categoria} className="hover:bg-slate-50/60">
-                          <TableCell className="text-xs font-semibold text-slate-700 capitalize">{c.categoria}</TableCell>
-                          <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(c.total_itens)}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="ml-auto flex w-24 flex-col items-end gap-1">
-                              <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
-                              <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
-                                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(c.total_gasto)}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <>
+                <div className="overflow-x-auto -mx-1 px-1">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Categoria</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {categoriasPaginadas.map((c) => {
+                        const valor = toNumber(c.total_gasto);
+                        const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
+                        return (
+                          <TableRow key={c.categoria} className="hover:bg-slate-50/60">
+                            <TableCell className="text-xs font-semibold text-slate-700 capitalize">{c.categoria}</TableCell>
+                            <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(c.total_itens)}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="ml-auto flex w-24 flex-col items-end gap-1">
+                                <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
+                                <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
+                                  <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(c.total_gasto)}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+                <Pagination
+                  page={paginaCategoria}
+                  totalItems={dados.porCategoria.length}
+                  pageSize={porPaginaCategoria}
+                  onPageChange={setPaginaCategoria}
+                  onPageSizeChange={setPorPaginaCategoria}
+                />
+              </>
             )}
           </SectionCard>
 
@@ -249,41 +281,51 @@ export function RelatorioMateriais() {
             {dados.porMaquina.length === 0 ? (
               <RelatorioVazio />
             ) : (
-              <div className="overflow-x-auto -mx-1 px-1">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 w-10">#</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Máquina</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {dados.porMaquina.map((m, idx) => {
-                      const valor = toNumber(m.total_gasto);
-                      const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
-                      return (
-                        <TableRow key={m.maquina_id} className="hover:bg-slate-50/60">
-                          <TableCell className="text-xs text-slate-400 tabular-nums">{idx + 1}</TableCell>
-                          <TableCell className="text-xs font-semibold text-slate-700 max-w-[220px] truncate">{m.maquina_nome}</TableCell>
-                          <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(m.total_itens)}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="ml-auto flex w-24 flex-col items-end gap-1">
-                              <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
-                              <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
-                                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(m.total_gasto)}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <>
+                <div className="overflow-x-auto -mx-1 px-1">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 w-10">#</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Máquina</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Itens</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">% do total</TableHead>
+                        <TableHead className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 text-right">Valor</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {maquinasPaginadas.map((m, idx) => {
+                        const valor = toNumber(m.total_gasto);
+                        const pctDoTotal = totalGasto > 0 ? Math.round((valor / totalGasto) * 100) : 0;
+                        const rank = (paginaMaquina - 1) * porPaginaMaquina + idx + 1;
+                        return (
+                          <TableRow key={m.maquina_id} className="hover:bg-slate-50/60">
+                            <TableCell className="text-xs text-slate-400 tabular-nums">{rank}</TableCell>
+                            <TableCell className="text-xs font-semibold text-slate-700 max-w-[220px] truncate">{m.maquina_nome}</TableCell>
+                            <TableCell className="text-xs text-slate-500 text-right tabular-nums">{formatCompactNumber(m.total_itens)}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="ml-auto flex w-24 flex-col items-end gap-1">
+                                <span className="text-xs text-slate-400 tabular-nums">{pctDoTotal}%</span>
+                                <span className="h-1 w-full overflow-hidden rounded-full bg-violet-100">
+                                  <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pctDoTotal}%` }} />
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs font-semibold text-slate-800 text-right tabular-nums">{formatCurrency(m.total_gasto)}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+                <Pagination
+                  page={paginaMaquina}
+                  totalItems={dados.porMaquina.length}
+                  pageSize={porPaginaMaquina}
+                  onPageChange={setPaginaMaquina}
+                  onPageSizeChange={setPorPaginaMaquina}
+                />
+              </>
             )}
           </SectionCard>
           </div>
