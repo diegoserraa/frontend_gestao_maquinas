@@ -66,10 +66,10 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50/60 p-4 sm:p-6">
           {custos && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4">
+            <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 shrink-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
                   {tendencia && (
@@ -84,9 +84,9 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
                 </p>
               </div>
 
-              <div className="border-t border-slate-100 pt-4" />
+              <div className="shrink-0 border-t border-slate-100 pt-4" />
 
-              <div className="min-w-0">
+              <div className="min-w-0 shrink-0">
                 <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Evolução mensal</p>
                 {evolucaoData.length === 0 ? (
                   <ChartEmptyState />
@@ -118,9 +118,9 @@ export function CustoTerceirizadoModal({ aberto, onClose, custos }: Props) {
               </div>
 
               {maquinas.length > 0 && (
-                <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-                  <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Gasto por máquina</p>
-                  <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+                <div className="mt-4 flex min-h-0 flex-1 flex-col rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+                  <p className="shrink-0 text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Gasto por máquina</p>
+                  <div className="min-h-[90px] flex-1 divide-y divide-slate-100 overflow-y-auto pr-1">
                     {maquinas.map((m) => (
                       <LinhaRanking
                         key={m.nome}

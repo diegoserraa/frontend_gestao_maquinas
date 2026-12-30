@@ -33,9 +33,9 @@ export function MateriaisDetalheModal({ aberto, onClose, materiais }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50/60 p-4 sm:p-6">
           {materiais && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <MateriaisResumoConteudo materiais={materiais} maquinas={materiais.porMaquina} />
             </div>
           )}

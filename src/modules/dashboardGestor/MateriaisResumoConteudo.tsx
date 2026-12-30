@@ -52,8 +52,8 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
   const temMaquinas = !!maquinas && maquinas.length > 0;
 
   return (
-    <>
-      <div className="mb-4">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-4 shrink-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Total no período</span>
           {tendencia && (
@@ -93,9 +93,9 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
         </div>
       </div>
 
-      <div className="border-t border-slate-100 pt-4" />
+      <div className="shrink-0 border-t border-slate-100 pt-4" />
 
-      <div className="min-w-0">
+      <div className="min-w-0 shrink-0">
         <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5">Evolução mensal</p>
         {evolucaoData.length === 0 ? (
           <ChartEmptyState />
@@ -127,13 +127,13 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
       </div>
 
       {(materiais.porCategoria.length > 0 || temMaquinas) && (
-        <div className={`mt-4 grid grid-cols-1 gap-4 ${temMaquinas ? "lg:grid-cols-2" : ""}`}>
+        <div className={`mt-4 grid min-h-0 flex-1 grid-cols-1 gap-4 ${temMaquinas ? "lg:grid-cols-2" : ""}`}>
           {materiais.porCategoria.length > 0 && (
-            <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-              <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+            <div className="flex min-h-0 min-w-0 flex-col rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+              <p className="shrink-0 text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Tag size={11} /> Gasto por categoria
               </p>
-              <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+              <div className="min-h-[90px] flex-1 divide-y divide-slate-100 overflow-y-auto pr-1">
                 {materiais.porCategoria.map((c) => (
                   <LinhaRanking
                     key={c.categoria}
@@ -147,11 +147,11 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
           )}
 
           {temMaquinas && (
-            <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-              <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+            <div className="flex min-h-0 min-w-0 flex-col rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+              <p className="shrink-0 text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
                 <Factory size={11} /> Gasto por máquina
               </p>
-              <div className="max-h-[200px] divide-y divide-slate-100 overflow-y-auto pr-1">
+              <div className="min-h-[90px] flex-1 divide-y divide-slate-100 overflow-y-auto pr-1">
                 {maquinas!.map((m) => (
                   <LinhaRanking
                     key={m.maquina_id}
@@ -165,7 +165,7 @@ export function MateriaisResumoConteudo({ materiais, maquinas }: Props) {
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
