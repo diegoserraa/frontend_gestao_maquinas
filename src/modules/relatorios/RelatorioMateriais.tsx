@@ -160,7 +160,7 @@ export function RelatorioMateriais() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3 items-start">
           {/* GASTO POR CATEGORIA */}
           <SectionCard title="Gasto por categoria" subtitle="Peças e insumos agrupados por categoria lançada na O.S.">
             {dados.porCategoria.length === 0 ? (
@@ -243,7 +243,6 @@ export function RelatorioMateriais() {
               </div>
             )}
           </SectionCard>
-          </div>
 
           {/* MÁQUINAS QUE MAIS CONSOMEM MATERIAL */}
           <SectionCard title="Máquinas que mais consomem material" subtitle="Ranking por gasto no período">
@@ -287,6 +286,7 @@ export function RelatorioMateriais() {
               </div>
             )}
           </SectionCard>
+          </div>
         </>
       )}
     </div>
