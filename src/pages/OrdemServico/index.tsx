@@ -20,7 +20,6 @@ import { OSActions } from "../../modules/ordemServico/ordemServicoDetails/OSActi
 import { PausaBanner } from "../../modules/ordemServico/ordemServicoDetails/PausaBanner";
 import { OSPhotosGallery } from "../../modules/ordemServico/ordemServicoDetails/OSPhotosGallery";
 import { OSMateriais } from "../../modules/ordemServico/ordemServicoDetails/OSMateriais";
-import { OSSugestaoIA } from "../../modules/ordemServico/ordemServicoDetails/OSSugestaoIA";
 import { formatDateTime, getStatusStyle } from "../../modules/ordemServico/ordemServicoDetails/osDetailsHelpers";
 import { baixarOrdemServicoCompleta } from "../../modules/ordemServico/ordemServicoDetails/osDownload";
 
@@ -378,12 +377,6 @@ export default function OrdemServicoDetails() {
   )}
 </div>
       </div>
-
-      {statusUpper !== "FINALIZADA" && statusUpper !== "CANCELADA" && (
-        <div className="print:hidden border-t border-slate-100">
-          <OSSugestaoIA osId={os.id} />
-        </div>
-      )}
 
       <div className="print:hidden border-t border-slate-100 bg-slate-50/50">
         <OSPhotosGallery osId={os.id} />

@@ -36,6 +36,7 @@ import { FinalizarOrdemServicoModal } from "@/components/modals/ordemServico/Fin
 import { CancelarOrdemServicoModal } from "@/components/modals/ordemServico/CancelarOrdemServico";
 import { PausarOrdemServicoModal } from "@/components/modals/ordemServico/PausarOrdemServico";
 import { OrdemServicoTimeline } from "@/modules/ordemServico/ordemDeServicoTimeline";
+import { OSSugestaoIA } from "@/modules/ordemServico/ordemServicoDetails/OSSugestaoIA";
 
 type Props = {
   os: OrdemServico;
@@ -118,6 +119,8 @@ export function OSActions({ os, userRole, userId, tecnicos, onRefresh }: Props) 
   // ── mesmas regras de sempre, copiadas 1:1 do OrdemServicoActions ──
 
   const isExterno = os.execucao_externa === true;
+  const statusUpper = String(os.status ?? "").toUpperCase();
+  const osAindaAberta = statusUpper !== "FINALIZADA" && statusUpper !== "CANCELADA";
 
  const tecnicoAtual = tecnicos.find(
   (t) => Number(t.id) === Number(os.id_tecnico)
@@ -300,6 +303,8 @@ async function handleConfirmarCancelamento(motivo: string) {
           <Bell size={16} />
           Acompanhar OS
         </button>
+
+        {osAindaAberta && <OSSugestaoIA osId={os.id} />}
 
         {podeAssumir && (
           <ActionButton color="blue" icon={<CheckCircle2 size={16} />} loading={assumindo} onClick={handleAssumir}>
