@@ -201,13 +201,20 @@ export async function getOrdemServicoById(id: number): Promise<OrdemServico> {
    SUGESTÃO DE DIAGNÓSTICO POR IA
    Sob demanda — cada chamada gera custo de API, nunca disparar sozinho.
 ========================= */
+export type OrigemSugestao = "historico" | "web" | "materiais" | "geral";
+
+export type ItemSugestao = {
+  texto: string;
+  origem: OrigemSugestao;
+};
+
 export type SugestaoIA = {
-  causas_provaveis: string[];
-  passos_recomendados: string[];
+  causas_provaveis: ItemSugestao[];
+  passos_recomendados: ItemSugestao[];
   pecas_possiveis: string[];
   observacao_seguranca: string | null;
-  baseado_no_historico: string | null;
   fontes: { titulo: string; url: string }[];
+  materiais_recorrentes: { descricao: string; vezes: number }[];
 };
 
 export async function gerarSugestaoIA(osId: number): Promise<SugestaoIA> {
