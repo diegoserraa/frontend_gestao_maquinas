@@ -130,7 +130,7 @@ export function OSSugestaoIA({ osId }: Props) {
               Sugestão de diagnóstico por IA
             </DialogTitle>
             <DialogDescription className="text-left text-sm text-slate-500">
-              Combina o histórico dessa máquina, peças trocadas com frequência e uma busca na web — confira antes de aplicar.
+              Combina o histórico da máquina, peças com substituição frequente e uma busca na web. Revise antes de aplicar.
             </DialogDescription>
           </DialogHeader>
 
@@ -156,7 +156,7 @@ export function OSSugestaoIA({ osId }: Props) {
             {!sugestao && !erro && !carregando && (
               <div className="flex flex-col items-start gap-3">
                 <p className="text-sm text-slate-500">
-                  Clique abaixo pra gerar causas prováveis e passos de reparo pra essa O.S.
+                  Gere causas prováveis e passos de reparo recomendados para esta O.S.
                 </p>
                 <button
                   type="button"
@@ -189,7 +189,7 @@ export function OSSugestaoIA({ osId }: Props) {
                   <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-3">
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
                       <Wrench size={12} />
-                      Peça trocada toda hora nessa máquina
+                      Componente com substituição recorrente nesta máquina
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {sugestao.materiais_recorrentes.map((m, i) => (
@@ -207,7 +207,7 @@ export function OSSugestaoIA({ osId }: Props) {
 
                 {causasFiltradas.length === 0 && passosFiltrados.length === 0 && (
                   <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 text-center text-xs text-slate-400">
-                    Nada específico dessa fonte nessa sugestão — veja em "Tudo".
+                    Nenhum item desta fonte nesta sugestão — veja a aba "Tudo".
                   </p>
                 )}
 
