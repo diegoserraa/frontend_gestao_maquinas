@@ -213,7 +213,6 @@ export type SugestaoIA = {
   passos_recomendados: ItemSugestao[];
   pecas_possiveis: string[];
   observacao_seguranca: string | null;
-  fontes: { titulo: string; url: string }[];
   materiais_recorrentes: { descricao: string; vezes: number }[];
 };
 
